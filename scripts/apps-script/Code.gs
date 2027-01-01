@@ -28,6 +28,9 @@ const BANK_SENDERS = [
 const OTP_REGEX =
   /\b(otp|one[-\s]?time\s+password|kode\s+verifikasi|jangan\s+berikan\s+kode|kode\s+rahasia|verification\s+code)\b/i;
 
+const TX_INTENT_REGEX =
+  /(transaksi\s+berhasil|transfer\s+berhasil|pembayaran\s+berhasil|top[\s-]?up\s+berhasil|bukti\s+(transaksi|transfer|pembayaran)|notifikasi\s+(transaksi|transfer|pembayaran)|you\s+have\s+made\s+a\s+payment|transaction\s+status\s*[:\-]?\s*successful|berhasil\s+(diproses|diterima|dikirim)|dana\s+masuk|transfer\s+masuk)/i;
+
 function getConfig_() {
   const props = PropertiesService.getScriptProperties();
   const baseUrl = (props.getProperty("KASAKU_SUPABASE_URL") || "").replace(/\/+$/, "");
@@ -80,8 +83,11 @@ function pollBankEmails() {
       const subject = msg.getSubject() || "";
       const body = cleanBodyText_(msg);
 
-      // Lewati email OTP secara eksplisit
+      // Lewati email OTP dan email non-transaksi (promo/info limit/pengingat)
       if (OTP_REGEX.test(`${subject}\n${body}`)) {
+        continue;
+      }
+      if (!TX_INTENT_REGEX.test(`${subject}\n${body}`)) {
         continue;
       }
 

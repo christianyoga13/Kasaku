@@ -2,6 +2,7 @@ import { authenticateApiToken } from "../_shared/auth.ts";
 import { evaluateAndNotifyBudget } from "../_shared/budget-check.ts";
 import { createServiceRoleClient } from "../_shared/supabase.ts";
 import {
+  isNonTransactionEmail,
   isOtpEmail,
   parseBankEmail,
   type RawEmailPayload,
@@ -88,9 +89,12 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Missing email_id" }, 400);
   }
 
-  // Filter OTP emails before touching the database
+  // Filter OTP & non-transaction (promo/info/limit/unpaid) emails before touching the database
   if (isOtpEmail(payload.subject, payload.body)) {
     return jsonResponse({ status: "ignored_otp" }, 200);
+  }
+  if (isNonTransactionEmail(payload.subject, payload.body)) {
+    return jsonResponse({ status: "ignored_non_transaction" }, 200);
   }
 
   const supabase = createServiceRoleClient();
