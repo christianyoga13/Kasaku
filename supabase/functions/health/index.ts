@@ -26,7 +26,8 @@ Deno.serve(async (req: Request) => {
     .limit(1);
 
   if (error) {
-    return jsonResponse({ status: "error", error: error.message }, 500);
+    console.error("Health check failed:", error.code);
+    return jsonResponse({ status: "error" }, 500);
   }
 
   return jsonResponse({

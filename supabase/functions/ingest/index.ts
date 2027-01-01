@@ -22,6 +22,15 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function parseIsoOrNow(raw: unknown): string {
+  const value = String(raw ?? "").trim();
+  if (!value) return new Date().toISOString();
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? new Date().toISOString()
+    : parsed.toISOString();
+}
+
 function matchMerchantRule(
   merchant: string,
   rules: MerchantRuleRow[]
@@ -32,7 +41,7 @@ function matchMerchantRule(
       if (lowerMerchant.includes(rule.pattern.toLowerCase())) {
         return rule;
       }
-    } else if (rule.match_type === "regex") {
+    } else if (rule.match_type === "regex" && rule.pattern.length <= 120) {
       try {
         if (new RegExp(rule.pattern, "i").test(merchant)) {
           return rule;
@@ -50,6 +59,11 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 262_144) {
+    return jsonResponse({ error: "Payload too large" }, 413);
+  }
+
   const auth = await authenticateApiToken(req, "ingest");
   if (!auth) {
     return jsonResponse({ error: "Unauthorized" }, 401);
@@ -59,11 +73,11 @@ Deno.serve(async (req: Request) => {
   try {
     const raw = await req.json();
     payload = {
-      email_id: String(raw?.email_id ?? "").trim(),
+      email_id: String(raw?.email_id ?? "").trim().slice(0, 256),
       sender: String(raw?.sender ?? "").trim().slice(0, 200),
       subject: String(raw?.subject ?? "").trim().slice(0, 300),
-      body: String(raw?.body ?? "").trim(),
-      received_at: String(raw?.received_at ?? new Date().toISOString()).trim(),
+      body: String(raw?.body ?? "").trim().slice(0, 50_000),
+      received_at: parseIsoOrNow(raw?.received_at),
     };
   } catch {
     return jsonResponse({ error: "Invalid JSON body" }, 400);
@@ -80,16 +94,18 @@ Deno.serve(async (req: Request) => {
 
   const supabase = createServiceRoleClient();
 
-  // Idempotency check across transactions and failed_emails
+  // Idempotency check across transactions and failed_emails (scoped to user)
   const [existingTx, existingFailed] = await Promise.all([
     supabase
       .from("transactions")
       .select("id")
+      .eq("user_id", auth.userId)
       .eq("email_id", payload.email_id)
       .maybeSingle(),
     supabase
       .from("failed_emails")
       .select("id")
+      .eq("user_id", auth.userId)
       .eq("email_id", payload.email_id)
       .maybeSingle(),
   ]);
@@ -117,7 +133,8 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (failedErr) {
-      return jsonResponse({ error: failedErr.message }, 500);
+      console.error("Failed to insert failed_emails:", failedErr.code);
+      return jsonResponse({ error: "Internal server error" }, 500);
     }
 
     return jsonResponse(
@@ -166,7 +183,8 @@ Deno.serve(async (req: Request) => {
     if (insertErr.code === "23505") {
       return jsonResponse({ status: "duplicate" }, 200);
     }
-    return jsonResponse({ error: insertErr.message }, 500);
+    console.error("Failed to insert transaction:", insertErr.code);
+    return jsonResponse({ error: "Internal server error" }, 500);
   }
 
   return jsonResponse(
