@@ -70,7 +70,17 @@ Dokumen ini berisi aturan domain, arsitektur, desain, keamanan, dan konvensi eng
 
 ---
 
-## 5. Perintah Verifikasi & Standar Kualitas
+## 5. Git Branching Workflow
+
+Gunakan alur branch berikut untuk semua pengembangan fitur/sprint:
+1. Buat branch fitur per sprint/task dari `staging` (mis. `feat/sprint-1-core-auth-crud`, `feat/sprint-2-dashboard-transactions`).
+2. Push perubahan ke branch fitur terkait (jangan push langsung ke `main`).
+3. Merge branch fitur ke `staging` untuk verifikasi/testing.
+4. Setelah terverifikasi di `staging`, merge `staging` ke `main`.
+
+---
+
+## 6. Perintah Verifikasi & Standar Kualitas
 
 Sebelum menyelesaikan tugas implementasi, jalankan verifikasi yang relevan:
 - **Linting:** `npm run lint`
@@ -80,7 +90,7 @@ Sebelum menyelesaikan tugas implementasi, jalankan verifikasi yang relevan:
 
 ---
 
-## 6. Panduan Eksekusi Bertahap
+## 7. Panduan Eksekusi Bertahap
 
 Ikuti urutan tahapan di `PRD.md` dan jangan melompati fondasi:
 1. **Tahap 1 (Cek Email):** Kumpulkan sampel email bank & dokumentasikan pola pengirim/OTP/format.
