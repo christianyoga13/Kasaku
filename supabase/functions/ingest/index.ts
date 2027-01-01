@@ -1,4 +1,5 @@
 import { authenticateApiToken } from "../_shared/auth.ts";
+import { evaluateAndNotifyBudget } from "../_shared/budget-check.ts";
 import { createServiceRoleClient } from "../_shared/supabase.ts";
 import {
   isOtpEmail,
@@ -185,6 +186,19 @@ Deno.serve(async (req: Request) => {
     }
     console.error("Failed to insert transaction:", insertErr.code);
     return jsonResponse({ error: "Internal server error" }, 500);
+  }
+
+  // Best-effort budget threshold evaluation & Web Push notification
+  try {
+    await evaluateAndNotifyBudget(auth.userId, {
+      id: insertedTx.id,
+      type: finalType,
+      amount: parsed.amount,
+      category_id: finalCategoryId,
+      occurred_at: parsed.occurred_at,
+    });
+  } catch (err) {
+    console.error("Budget notification evaluation failed:", err);
   }
 
   return jsonResponse(

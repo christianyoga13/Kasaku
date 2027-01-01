@@ -28,6 +28,27 @@ export interface ApiToken {
   created_at: string;
 }
 
+export type BudgetType = "category_monthly" | "daily_limit";
+
+export interface Budget {
+  id: string;
+  user_id: string;
+  category_id: string | null;
+  period_month: string;
+  amount: number; // Integer Rupiah
+  budget_type: BudgetType;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PushSubscriptionRecord {
+  id: string;
+  endpoint: string;
+  user_agent: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
 export interface Category {
   id: string;
   user_id: string;
