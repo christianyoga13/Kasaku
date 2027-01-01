@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { AppShell } from "@/components/app-shell";
+import { ShellDataSync } from "@/components/app-shell";
 import { BudgetsManager } from "@/components/budgets-manager";
 import { SetupBanner } from "@/components/setup-banner";
 import { getAppSessionData } from "@/lib/data";
@@ -16,7 +16,8 @@ async function BudgetsContent() {
   const todayKey = getWIBDateKey(now);
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="space-y-1">
         <p className="text-xs font-medium text-on-surface-variant">Kontrol</p>
         <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface">
@@ -34,13 +35,21 @@ async function BudgetsContent() {
         todayKey={todayKey}
         supabaseReady={supabaseReady}
       />
-    </AppShell>
+    </div>
   );
 }
 
 export default function BudgetsPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-4 animate-pulse">
+          <div className="h-8 w-52 rounded-[8px] bg-surface-container" />
+          <div className="h-32 rounded-[16px] bg-surface-container-low" />
+          <div className="h-44 rounded-[16px] bg-surface-container-low" />
+        </div>
+      }
+    >
       <BudgetsContent />
     </Suspense>
   );

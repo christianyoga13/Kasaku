@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { AppShell } from "@/components/app-shell";
+import { ShellDataSync } from "@/components/app-shell";
 import { SetupBanner } from "@/components/setup-banner";
 import { TransactionsExplorer } from "@/components/transactions-explorer";
 import { getAppSessionData } from "@/lib/data";
@@ -14,7 +14,8 @@ async function TransactionsContent() {
   const currentMonth = getWIBPeriodMonth(new Date());
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="space-y-1">
         <p className="text-xs font-medium text-on-surface-variant">Riwayat</p>
         <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface">
@@ -29,7 +30,7 @@ async function TransactionsContent() {
         categories={categories}
         initialMonth={currentMonth}
       />
-    </AppShell>
+    </div>
   );
 }
 
@@ -37,11 +38,10 @@ export default function TransactionsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-surface px-4 pt-6">
-          <div className="mx-auto max-w-md space-y-4 animate-pulse">
-            <div className="h-8 w-44 rounded-[8px] bg-surface-container" />
-            <div className="h-64 rounded-[16px] bg-surface-container-low" />
-          </div>
+        <div className="space-y-4 animate-pulse">
+          <div className="h-8 w-40 rounded-[8px] bg-surface-container" />
+          <div className="h-10 rounded-full bg-surface-container-low" />
+          <div className="h-64 rounded-[16px] bg-surface-container-low" />
         </div>
       }
     >

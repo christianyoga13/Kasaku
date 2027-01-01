@@ -1,8 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BarChart3, Bell, ChevronRight, Inbox, KeyRound, LogOut, Smartphone, Tag } from "lucide-react";
+import {
+  BarChart3,
+  Bell,
+  ChevronRight,
+  Inbox,
+  KeyRound,
+  LogOut,
+  Smartphone,
+  Tag,
+} from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
-import { AppShell } from "@/components/app-shell";
+import { ShellDataSync } from "@/components/app-shell";
 import { SetupBanner } from "@/components/setup-banner";
 import { getAppSessionData } from "@/lib/data";
 
@@ -11,7 +20,8 @@ async function SettingsContent() {
     await getAppSessionData(1);
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="space-y-1">
         <p className="text-xs font-medium text-on-surface-variant">Akun</p>
         <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface">
@@ -163,13 +173,20 @@ async function SettingsContent() {
           </form>
         </section>
       ) : null}
-    </AppShell>
+    </div>
   );
 }
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-4 animate-pulse">
+          <div className="h-8 w-36 rounded-[8px] bg-surface-container" />
+          <div className="h-72 rounded-[16px] bg-surface-container-low" />
+        </div>
+      }
+    >
       <SettingsContent />
     </Suspense>
   );

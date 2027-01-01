@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { io } from "next/cache";
 import { AnalyticsView } from "@/components/analytics-view";
-import { AppShell } from "@/components/app-shell";
+import { ShellDataSync } from "@/components/app-shell";
 import { SetupBanner } from "@/components/setup-banner";
 import { getAppSessionData } from "@/lib/data";
 import { getWIBPeriodMonth } from "@/lib/format";
@@ -16,7 +16,8 @@ async function ReportsContent() {
   const currentMonth = getWIBPeriodMonth(new Date());
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="flex items-center gap-3">
         <Link
           href="/"
@@ -40,13 +41,20 @@ async function ReportsContent() {
         budgets={budgets}
         initialMonth={currentMonth}
       />
-    </AppShell>
+    </div>
   );
 }
 
 export default function ReportsPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-4 animate-pulse">
+          <div className="h-9 w-48 rounded-[8px] bg-surface-container" />
+          <div className="h-40 rounded-[16px] bg-surface-container-low" />
+        </div>
+      }
+    >
       <ReportsContent />
     </Suspense>
   );
