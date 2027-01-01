@@ -233,9 +233,12 @@ export function DashboardView({
             <h2 className="font-display text-sm font-semibold text-on-surface">
               Pengeluaran per kategori
             </h2>
-            <span className="text-xs text-on-surface-variant tabular-nums">
-              {formatRupiah(stats.monthlyExpense)}
-            </span>
+            <Link
+              href="/reports"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              Rekap &amp; CSV &rarr;
+            </Link>
           </div>
 
           <div className="space-y-2.5">
