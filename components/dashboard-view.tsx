@@ -11,10 +11,11 @@ import {
   getWIBPeriodMonth,
   shiftPeriodMonth,
 } from "@/lib/format";
-import type { Transaction } from "@/lib/types";
+import type { Budget, Transaction } from "@/lib/types";
 
 interface DashboardViewProps {
   transactions: Transaction[];
+  budgets: Budget[];
   initialMonth: string;
   todayKey: string;
   pendingFailedEmailsCount: number;
@@ -22,6 +23,7 @@ interface DashboardViewProps {
 
 export function DashboardView({
   transactions,
+  budgets,
   initialMonth,
   todayKey,
   pendingFailedEmailsCount,
@@ -70,16 +72,33 @@ export function DashboardView({
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 4);
 
+    const dailyLimit =
+      budgets.find(
+        (b) => b.budget_type === "daily_limit" && b.period_month === "default"
+      )?.amount ?? null;
+
+    const monthlyBudgetTotal = budgets
+      .filter(
+        (b) =>
+          b.budget_type === "category_monthly" &&
+          b.period_month === selectedMonth
+      )
+      .reduce((sum, b) => sum + b.amount, 0);
+
     return {
       monthlyIncome,
       monthlyExpense,
       monthlyBalance: monthlyIncome - monthlyExpense,
       todayExpense,
+      dailyLimit,
+      monthlyBudgetTotal,
+      monthlyBudgetRemaining:
+        monthlyBudgetTotal > 0 ? monthlyBudgetTotal - monthlyExpense : null,
       needsReviewCount,
       topCategories,
       recentTransactions: monthTransactions.slice(0, 6),
     };
-  }, [transactions, selectedMonth, todayKey]);
+  }, [transactions, budgets, selectedMonth, todayKey]);
 
   const isCurrentMonth = selectedMonth === initialMonth;
 
@@ -138,24 +157,49 @@ export function DashboardView({
                 isCurrentMonth ? stats.todayExpense : stats.monthlyExpense
               )}
             </p>
-            <p className="text-xs text-on-surface-variant tabular-nums">
-              {isCurrentMonth
-                ? `Bulan ini ${formatRupiah(stats.monthlyExpense)}`
-                : "Transfer tidak dihitung"}
+            <p
+              className={`text-xs tabular-nums ${
+                isCurrentMonth &&
+                stats.dailyLimit !== null &&
+                stats.todayExpense > stats.dailyLimit
+                  ? "font-semibold text-error"
+                  : "text-on-surface-variant"
+              }`}
+            >
+              {isCurrentMonth && stats.dailyLimit !== null
+                ? stats.todayExpense > stats.dailyLimit
+                  ? `Lewat batas ${formatRupiah(stats.todayExpense - stats.dailyLimit)}`
+                  : `Sisa batas hari ini ${formatRupiah(stats.dailyLimit - stats.todayExpense)}`
+                : isCurrentMonth
+                  ? `Bulan ini ${formatRupiah(stats.monthlyExpense)}`
+                  : "Transfer tidak dihitung"}
             </p>
           </div>
           <div className="rounded-[12px] bg-surface-container-low p-3 space-y-1">
             <p className="text-xs text-on-surface-variant">
-              Pemasukan bulan ini
+              {stats.monthlyBudgetRemaining !== null
+                ? "Sisa budget bulan ini"
+                : "Pemasukan bulan ini"}
             </p>
-            <p className="font-display text-base font-semibold text-success tabular-nums">
-              {formatRupiah(stats.monthlyIncome)}
+            <p
+              className={`font-display text-base font-semibold tabular-nums ${
+                stats.monthlyBudgetRemaining !== null &&
+                stats.monthlyBudgetRemaining < 0
+                  ? "text-error"
+                  : "text-success"
+              }`}
+            >
+              {stats.monthlyBudgetRemaining !== null
+                ? formatRupiah(stats.monthlyBudgetRemaining)
+                : formatRupiah(stats.monthlyIncome)}
             </p>
             <Link
               href="/budgets"
               className="inline-block text-xs font-medium text-primary hover:underline"
             >
-              Atur batas harian &rarr;
+              {stats.monthlyBudgetRemaining !== null
+                ? `Target ${formatRupiah(stats.monthlyBudgetTotal)}`
+                : "Atur batas harian →"}
             </Link>
           </div>
         </div>
@@ -189,9 +233,12 @@ export function DashboardView({
             <h2 className="font-display text-sm font-semibold text-on-surface">
               Pengeluaran per kategori
             </h2>
-            <span className="text-xs text-on-surface-variant tabular-nums">
-              {formatRupiah(stats.monthlyExpense)}
-            </span>
+            <Link
+              href="/reports"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              Rekap &amp; CSV &rarr;
+            </Link>
           </div>
 
           <div className="space-y-2.5">

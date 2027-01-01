@@ -1,9 +1,19 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { AppShell } from "@/components/app-shell";
+import { BudgetsManager } from "@/components/budgets-manager";
+import { SetupBanner } from "@/components/setup-banner";
 import { getAppSessionData } from "@/lib/data";
+import { getWIBDateKey, getWIBPeriodMonth } from "@/lib/format";
 
 async function BudgetsContent() {
-  const { supabaseReady, categories } = await getAppSessionData(1);
+  await io();
+  const { supabaseReady, categories, budgets, transactions } =
+    await getAppSessionData(300);
+
+  const now = new Date();
+  const currentMonth = getWIBPeriodMonth(now);
+  const todayKey = getWIBDateKey(now);
 
   return (
     <AppShell categories={categories} supabaseReady={supabaseReady}>
@@ -14,15 +24,16 @@ async function BudgetsContent() {
         </h1>
       </header>
 
-      <section className="rounded-[16px] border border-outline-variant/60 bg-surface-container-lowest p-5 space-y-2">
-        <p className="text-sm font-semibold text-on-surface">
-          Disiapkan untuk Sprint 4
-        </p>
-        <p className="text-xs text-on-surface-variant leading-relaxed">
-          Pengaturan budget bulanan per kategori, batas harian global, dan
-          notifikasi Web Push (80% &amp; terlewati) akan aktif di Sprint 4.
-        </p>
-      </section>
+      {!supabaseReady ? <SetupBanner /> : null}
+
+      <BudgetsManager
+        categories={categories}
+        budgets={budgets}
+        transactions={transactions}
+        initialMonth={currentMonth}
+        todayKey={todayKey}
+        supabaseReady={supabaseReady}
+      />
     </AppShell>
   );
 }
