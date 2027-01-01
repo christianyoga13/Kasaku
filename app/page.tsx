@@ -8,8 +8,12 @@ import { getWIBDateKey, getWIBPeriodMonth } from "@/lib/format";
 
 async function DashboardContent() {
   await io();
-  const { supabaseReady, categories, transactions } =
-    await getAppSessionData(250);
+  const {
+    supabaseReady,
+    categories,
+    transactions,
+    pendingFailedEmailsCount,
+  } = await getAppSessionData(250);
 
   const now = new Date();
   const currentMonth = getWIBPeriodMonth(now);
@@ -22,6 +26,7 @@ async function DashboardContent() {
         transactions={transactions}
         initialMonth={currentMonth}
         todayKey={todayKey}
+        pendingFailedEmailsCount={pendingFailedEmailsCount}
       />
     </AppShell>
   );

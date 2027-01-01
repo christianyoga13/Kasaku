@@ -17,12 +17,14 @@ interface DashboardViewProps {
   transactions: Transaction[];
   initialMonth: string;
   todayKey: string;
+  pendingFailedEmailsCount: number;
 }
 
 export function DashboardView({
   transactions,
   initialMonth,
   todayKey,
+  pendingFailedEmailsCount,
 }: DashboardViewProps) {
   const [selectedMonth, setSelectedMonth] = useState(initialMonth);
 
@@ -160,20 +162,24 @@ export function DashboardView({
       </section>
 
       {/* Needs Review Indicator */}
-      {stats.needsReviewCount > 0 ? (
-        <section className="rounded-[12px] border border-warning/30 bg-warning-container px-4 py-3 flex items-center justify-between gap-3">
+      {stats.needsReviewCount + pendingFailedEmailsCount > 0 ? (
+        <Link
+          href="/review"
+          className="rounded-[12px] border border-warning/30 bg-warning-container px-4 py-3 flex items-center justify-between gap-3 transition-opacity duration-100 hover:opacity-95"
+        >
           <div className="space-y-0.5">
             <p className="text-sm font-semibold text-on-warning-container">
               Perlu dicek
             </p>
             <p className="text-xs text-on-warning-container/80">
-              Ada transaksi otomatis yang butuh konfirmasi kategori.
+              {stats.needsReviewCount} transaksi &middot;{" "}
+              {pendingFailedEmailsCount} email gagal terbaca
             </p>
           </div>
           <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-warning px-2 text-xs font-semibold text-on-warning tabular-nums">
-            {stats.needsReviewCount}
+            {stats.needsReviewCount + pendingFailedEmailsCount}
           </span>
-        </section>
+        </Link>
       ) : null}
 
       {/* Top Categories Breakdown */}

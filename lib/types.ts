@@ -2,6 +2,31 @@ export type TransactionType = "expense" | "income" | "transfer";
 export type CategoryType = "expense" | "income";
 export type TransactionSource = "email" | "manual" | "shortcut";
 export type TransactionStatus = "confirmed" | "needs_review";
+export type FailedEmailStatus = "pending" | "resolved" | "ignored";
+export type ApiTokenScope = "ingest" | "summary" | "quick_add";
+
+export interface FailedEmail {
+  id: string;
+  user_id: string;
+  email_id: string;
+  sender: string;
+  subject: string;
+  body_snippet: string;
+  error_reason: string;
+  status: FailedEmailStatus;
+  received_at: string;
+  created_at: string;
+}
+
+export interface ApiToken {
+  id: string;
+  user_id: string;
+  name: string;
+  scope: ApiTokenScope;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
 
 export interface Category {
   id: string;
