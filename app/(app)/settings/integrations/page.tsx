@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, KeyRound, Mail, Smartphone, Zap } from "lucide-react";
 import { io } from "next/cache";
-import { AppShell } from "@/components/app-shell";
+import { ShellDataSync } from "@/components/app-shell";
 import { getAppSessionData } from "@/lib/data";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
@@ -40,7 +40,8 @@ async function IntegrationsContent() {
   ];
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="flex items-center gap-3">
         <Link
           href="/settings"
@@ -97,13 +98,20 @@ async function IntegrationsContent() {
         <KeyRound className="h-4 w-4" />
         <span>Kelola Token API</span>
       </Link>
-    </AppShell>
+    </div>
   );
 }
 
 export default function IntegrationsPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-4 animate-pulse">
+          <div className="h-9 w-48 rounded-[8px] bg-surface-container" />
+          <div className="h-44 rounded-[16px] bg-surface-container-low" />
+        </div>
+      }
+    >
       <IntegrationsContent />
     </Suspense>
   );

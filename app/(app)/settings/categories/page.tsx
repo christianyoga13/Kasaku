@@ -1,23 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { io } from "next/cache";
-import { AppShell } from "@/components/app-shell";
-import { PushSettings } from "@/components/push-settings";
+import { ShellDataSync } from "@/components/app-shell";
+import { CategoriesManager } from "@/components/categories-manager";
 import { SetupBanner } from "@/components/setup-banner";
-import { getPushSettingsData } from "@/lib/data";
+import { getAppSessionData } from "@/lib/data";
 
-async function NotificationsContent() {
-  await io();
-  const { supabaseReady, categories, subscriptions } =
-    await getPushSettingsData();
-
-  const vapidPublicKey = (
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""
-  ).trim();
+async function CategoriesContent() {
+  const { supabaseReady, categories } = await getAppSessionData(1);
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="flex items-center gap-3">
         <Link
           href="/settings"
@@ -31,26 +25,32 @@ async function NotificationsContent() {
             Pengaturan
           </p>
           <h1 className="font-display text-xl font-bold tracking-tight text-on-surface">
-            Notifikasi Web Push
+            Kategori
           </h1>
         </div>
       </header>
 
       {!supabaseReady ? <SetupBanner /> : null}
 
-      <PushSettings
-        subscriptions={subscriptions}
-        vapidPublicKey={vapidPublicKey}
+      <CategoriesManager
+        categories={categories}
         supabaseReady={supabaseReady}
       />
-    </AppShell>
+    </div>
   );
 }
 
-export default function NotificationsPage() {
+export default function CategoriesPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
-      <NotificationsContent />
+    <Suspense
+      fallback={
+        <div className="space-y-4 animate-pulse">
+          <div className="h-9 w-36 rounded-[8px] bg-surface-container" />
+          <div className="h-44 rounded-[16px] bg-surface-container-low" />
+        </div>
+      }
+    >
+      <CategoriesContent />
     </Suspense>
   );
 }

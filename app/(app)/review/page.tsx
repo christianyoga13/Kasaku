@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { io } from "next/cache";
-import { AppShell } from "@/components/app-shell";
+import { ShellDataSync } from "@/components/app-shell";
 import { ReviewQueue } from "@/components/review-queue";
 import { SetupBanner } from "@/components/setup-banner";
 import { getReviewQueueData } from "@/lib/data";
@@ -17,7 +17,8 @@ async function ReviewContent() {
   } = await getReviewQueueData();
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="flex items-center gap-3">
         <Link
           href="/"
@@ -41,13 +42,20 @@ async function ReviewContent() {
         failedEmails={failedEmails}
         categories={categories}
       />
-    </AppShell>
+    </div>
   );
 }
 
 export default function ReviewPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
+    <Suspense
+      fallback={
+        <div className="space-y-4 animate-pulse">
+          <div className="h-9 w-40 rounded-[8px] bg-surface-container" />
+          <div className="h-36 rounded-[16px] bg-surface-container-low" />
+        </div>
+      }
+    >
       <ReviewContent />
     </Suspense>
   );
