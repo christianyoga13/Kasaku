@@ -8,6 +8,17 @@ import {
   type RawEmailPayload,
 } from "./types.ts";
 
+function stripIndonesianCitySuffix(raw: string): string {
+  return raw
+    .replace(
+      /,?\s*(?:JAKARTA\s+(?:SELATAN|PUSAT|BARAT|TIMUR|UTARA)|TANGERANG\s+SELATAN|TANGERANG|BEKASI|DEPOK|BOGOR|BANDUNG|SURABAYA|SEMARANG|MEDAN|YOGYAKARTA|DENPASAR)[,\s]*\d{5}[,\s]*ID\b/gi,
+      ""
+    )
+    .replace(/,?\s*\d{5},?\s*ID\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export const wondrBniParser: BankEmailParser = {
   id: "wondr-bni",
   bankName: "BNI wondr",
@@ -42,23 +53,26 @@ export const wondrBniParser: BankEmailParser = {
       type = "income";
     }
 
-    // Extract recipient between "Penerima" and "Sumber dana"
-    const recipientMatch = text.match(
-      /Penerima\s+(.+?)\s+(?:Sumber\s+dana|Tanggal\s+&|Nominal|Detail)/i
-    );
-    let rawMerchant = recipientMatch?.[1] ?? "";
-    // Remove trailing postal/location noise like ", 12930, ID"
-    rawMerchant = rawMerchant.replace(/,?\s*\d{5},\s*ID\b/i, "").trim();
+    // Extract recipient between "Penerima" and "Sumber dana" (HTML layout)
+    // Also handle plain-text layout where "Penerima" and "Sumber dana" headers appear together
+    const recipientMatch =
+      text.match(
+        /Penerima\s+(?!Sumber\s+dana)(.+?)\s+(?:Sumber\s+dana|Tanggal\s+&|Nominal|Detail)/i
+      ) ??
+      text.match(
+        /Penerima\s+Sumber\s+dana\s+(.+?)\s+(?:Tanggal\s+&|Nominal|Detail)/i
+      );
 
-    // Detect self-transfer: recipient name matches account holder name in "Sumber dana"
-    const sourceMatch = text.match(/Sumber\s+dana\s+([A-Z\s]{4,40})/i);
-    if (
-      subjectLower.includes("transfer") &&
-      sourceMatch &&
-      rawMerchant
-    ) {
-      const firstTwoWords = sourceMatch[1]
-        .trim()
+    let rawMerchant = recipientMatch?.[1] ?? "";
+    rawMerchant = stripIndonesianCitySuffix(rawMerchant);
+
+    // Detect self-transfer: compare account holder greeting ("Hai, <NAME>") with recipient
+    const greetingMatch = text.match(/Hai,\s*([A-Z\s]{4,50}?)(?:\s+Terima\s+kasih|$)/i);
+    const sourceMatch = text.match(/Sumber\s+dana\s+([A-Z\s]{4,50})/i);
+    const ownerName = (greetingMatch?.[1] ?? sourceMatch?.[1] ?? "").trim();
+
+    if (subjectLower.includes("transfer") && ownerName && rawMerchant) {
+      const firstTwoWords = ownerName
         .split(/\s+/)
         .slice(0, 2)
         .join(" ")
@@ -70,6 +84,9 @@ export const wondrBniParser: BankEmailParser = {
         type = "transfer";
       }
     }
+
+    // Strip trailing account number like " • 7611073953" for cleaner display
+    rawMerchant = rawMerchant.replace(/\s*[•·]\s*[\d*]{4,}\b/g, "").trim();
 
     const merchant = cleanMerchant(rawMerchant, "Transaksi BNI wondr");
 
