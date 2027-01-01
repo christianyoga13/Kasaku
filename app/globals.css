@@ -1,26 +1,189 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  /* Semantic Colors — Light (Editorial Slate & Cobalt) */
+  --primary: #0037b0;
+  --on-primary: #ffffff;
+  --primary-container: #1d4ed8;
+  --on-primary-container: #cad3ff;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --secondary: #ba0035;
+  --on-secondary: #ffffff;
+  --secondary-container: #e21e49;
+  --on-secondary-container: #fffbff;
+
+  --tertiary: #7f2500;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #a73400;
+  --on-tertiary-container: #ffc9b7;
+
+  --success: #15803d;
+  --on-success: #ffffff;
+  --success-container: #dcfce7;
+  --on-success-container: #14532d;
+
+  --warning: #b45309;
+  --on-warning: #ffffff;
+  --warning-container: #fef3c7;
+  --on-warning-container: #78350f;
+
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  --background: #f8f9fb;
+  --on-background: #191c1e;
+  --surface: #f8f9fb;
+  --surface-dim: #d9dadc;
+  --surface-bright: #f8f9fb;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f2f4f6;
+  --surface-container: #edeef0;
+  --surface-container-high: #e7e8ea;
+  --surface-container-highest: #e1e2e4;
+  --on-surface: #191c1e;
+  --surface-variant: #e0e1f4;
+  --on-surface-variant: #434655;
+  --outline: #747686;
+  --outline-variant: #c4c5d7;
+  --inverse-surface: #2e3132;
+  --inverse-on-surface: #f0f1f3;
+  --inverse-primary: #b7c4ff;
+
+  /* Motion */
+  --motion-state-change: 100ms ease-out;
+  --motion-surface-enter: 220ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-surface-exit: 150ms cubic-bezier(0.3, 0, 1, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* Semantic Colors — Dark */
+    --primary: #b7c4ff;
+    --on-primary: #002682;
+    --primary-container: #1d4ed8;
+    --on-primary-container: #cad3ff;
+
+    --secondary: #ffb3b6;
+    --on-secondary: #68001a;
+    --secondary-container: #cc003c;
+    --on-secondary-container: #ffdcdc;
+
+    --tertiary: #ffb59c;
+    --on-tertiary: #5c1900;
+    --tertiary-container: #a73400;
+    --on-tertiary-container: #ffc9b7;
+
+    --success: #86efac;
+    --on-success: #052e16;
+    --success-container: #14532d;
+    --on-success-container: #dcfce7;
+
+    --warning: #fcd34d;
+    --on-warning: #451a03;
+    --warning-container: #78350f;
+    --on-warning-container: #fef3c7;
+
+    --error: #ffb4ab;
+    --on-error: #690005;
+    --error-container: #93000a;
+    --on-error-container: #ffdad6;
+
+    --background: #111415;
+    --on-background: #e1e2e4;
+    --surface: #111415;
+    --surface-dim: #111415;
+    --surface-bright: #37393b;
+    --surface-container-lowest: #0c0f10;
+    --surface-container-low: #191c1e;
+    --surface-container: #1d2022;
+    --surface-container-high: #282a2c;
+    --surface-container-highest: #323537;
+    --on-surface: #e1e2e4;
+    --surface-variant: #434655;
+    --on-surface-variant: #c4c5d7;
+    --outline: #8e90a0;
+    --outline-variant: #434655;
+    --inverse-surface: #e1e2e4;
+    --inverse-on-surface: #2e3132;
+    --inverse-primary: #2151da;
   }
 }
 
+@theme inline {
+  /* Colors */
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+
+  --color-background: var(--background);
+  --color-on-background: var(--on-background);
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-surface-variant: var(--surface-variant);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-on-surface: var(--inverse-on-surface);
+  --color-inverse-primary: var(--inverse-primary);
+
+  /* Fonts */
+  --font-display: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-source-code-pro), ui-monospace, monospace;
+
+  /* Shapes (Soft Tactile) */
+  --radius-sm: 4px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--background);
+  color: var(--on-background);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
