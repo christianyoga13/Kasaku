@@ -2,6 +2,7 @@ import {
   cleanMerchant,
   isLikelyTransfer,
   parseRupiahInteger,
+  stripHtml,
   type BankEmailParser,
   type ParsedTransaction,
   type RawEmailPayload,
@@ -18,20 +19,28 @@ export const bcaParser: BankEmailParser = {
   },
 
   parse(email: RawEmailPayload): ParsedTransaction | null {
-    const amount = parseRupiahInteger(email.body) ?? parseRupiahInteger(email.subject);
+    const text = stripHtml(email.body);
+
+    const labeledAmount = text.match(
+      /(?:Total\s+Pembayaran|Total\s+Transaksi|Jumlah\s+Transfer|Nominal|Total)\s*[:\-]?\s*((?:Rp\.?|IDR)\s*[0-9.,]+)/i
+    );
+    const amount =
+      (labeledAmount ? parseRupiahInteger(labeledAmount[1]) : null) ??
+      parseRupiahInteger(text) ??
+      parseRupiahInteger(email.subject);
     if (!amount) return null;
 
-    const combined = `${email.subject}\n${email.body}`;
+    const combined = `${email.subject}\n${text}`;
     let type: ParsedTransaction["type"] = "expense";
-    if (isLikelyTransfer(email.subject, email.body)) {
+    if (isLikelyTransfer(email.subject, text)) {
       type = "transfer";
     } else if (/(?:dana\s+masuk|transfer\s+masuk|kredit|berhasil\s+diterima)/i.test(combined)) {
       type = "income";
     }
 
     const merchantMatch =
-      email.body.match(/(?:Merchant|Penerima|Tujuan|di)\s*[:\-]?\s*([A-Z0-9][A-Za-z0-9\s.&'\/-]{2,60})/i) ??
-      email.body.match(/(?:Nama\s+Penerima|Kepada)\s*[:\-]?\s*([A-Za-z0-9\s.&'\/-]{2,60})/i);
+      text.match(/(?:Merchant|Penerima|Tujuan|di)\s*[:\-]?\s*([A-Z0-9][A-Za-z0-9\s.&'\/-]{2,60})/i) ??
+      text.match(/(?:Nama\s+Penerima|Kepada)\s*[:\-]?\s*([A-Za-z0-9\s.&'\/-]{2,60})/i);
 
     const merchant = cleanMerchant(merchantMatch?.[1], "Transaksi BCA");
 

@@ -34,6 +34,12 @@ yarn-error.log*
 .env*
 !.env.example
 
+# supabase cli temp
+supabase/.temp/
+
+# keep npm lockfile only (prevents Vercel frozen pnpm lockfile mismatch)
+pnpm-lock.yaml
+
 # vercel
 .vercel
 
