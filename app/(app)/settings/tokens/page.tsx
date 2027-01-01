@@ -1,16 +1,19 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
-import { CategoriesManager } from "@/components/categories-manager";
+import { io } from "next/cache";
+import { ShellDataSync } from "@/components/app-shell";
 import { SetupBanner } from "@/components/setup-banner";
-import { getAppSessionData } from "@/lib/data";
+import { TokensManager } from "@/components/tokens-manager";
+import { getApiTokensData } from "@/lib/data";
 
-async function CategoriesContent() {
-  const { supabaseReady, categories } = await getAppSessionData(1);
+async function TokensContent() {
+  await io();
+  const { supabaseReady, categories, tokens } = await getApiTokensData();
 
   return (
-    <AppShell categories={categories} supabaseReady={supabaseReady}>
+    <div className="kasaku-page-enter space-y-6">
+      <ShellDataSync categories={categories} supabaseReady={supabaseReady} />
       <header className="flex items-center gap-3">
         <Link
           href="/settings"
@@ -24,25 +27,29 @@ async function CategoriesContent() {
             Pengaturan
           </p>
           <h1 className="font-display text-xl font-bold tracking-tight text-on-surface">
-            Kategori
+            Token API
           </h1>
         </div>
       </header>
 
       {!supabaseReady ? <SetupBanner /> : null}
 
-      <CategoriesManager
-        categories={categories}
-        supabaseReady={supabaseReady}
-      />
-    </AppShell>
+      <TokensManager tokens={tokens} supabaseReady={supabaseReady} />
+    </div>
   );
 }
 
-export default function CategoriesPage() {
+export default function TokensPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-surface" />}>
-      <CategoriesContent />
+    <Suspense
+      fallback={
+        <div className="space-y-4 animate-pulse">
+          <div className="h-9 w-36 rounded-[8px] bg-surface-container" />
+          <div className="h-44 rounded-[16px] bg-surface-container-low" />
+        </div>
+      }
+    >
+      <TokensContent />
     </Suspense>
   );
 }

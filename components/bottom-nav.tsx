@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -30,10 +31,46 @@ export function BottomNav({
   catatDisabled = false,
 }: BottomNavProps) {
   const pathname = usePathname();
+  const [optimisticHref, setOptimisticHref] = useState<string | null>(null);
+
+  const effectivePath =
+    optimisticHref && optimisticHref !== pathname ? optimisticHref : pathname;
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
+    if (href === "/") return effectivePath === "/";
+    return effectivePath === href || effectivePath.startsWith(`${href}/`);
+  };
+
+  const renderItem = ({
+    href,
+    label,
+    icon: Icon,
+  }: {
+    href: string;
+    label: string;
+    icon: typeof Home;
+  }) => {
+    const active = isActive(href);
+    return (
+      <Link
+        key={href}
+        href={href}
+        prefetch={true}
+        onClick={() => {
+          if (href !== pathname) setOptimisticHref(href);
+        }}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        title={label}
+        className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-100 ease-out active:scale-95 ${
+          active
+            ? "bg-primary/12 text-primary"
+            : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+        }`}
+      >
+        <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.9} />
+      </Link>
+    );
   };
 
   return (
@@ -42,25 +79,7 @@ export function BottomNav({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/60 bg-surface-container-lowest/95 backdrop-blur-sm"
     >
       <div className="mx-auto grid max-w-md grid-cols-5 items-center px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        {LEFT_ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = isActive(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-label={label}
-              aria-current={active ? "page" : undefined}
-              title={label}
-              className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-100 ease-out ${
-                active
-                  ? "bg-primary/12 text-primary"
-                  : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
-              }`}
-            >
-              <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.9} />
-            </Link>
-          );
-        })}
+        {LEFT_ITEMS.map(renderItem)}
 
         {/* Primary Action: Catat (icon-only pill button) */}
         <div className="flex justify-center">
@@ -76,25 +95,7 @@ export function BottomNav({
           </button>
         </div>
 
-        {RIGHT_ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = isActive(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-label={label}
-              aria-current={active ? "page" : undefined}
-              title={label}
-              className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-100 ease-out ${
-                active
-                  ? "bg-primary/12 text-primary"
-                  : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
-              }`}
-            >
-              <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.9} />
-            </Link>
-          );
-        })}
+        {RIGHT_ITEMS.map(renderItem)}
       </div>
     </nav>
   );
