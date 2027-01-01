@@ -31,6 +31,27 @@ const OTP_PATTERNS = [
   /verification\s+code/i,
 ];
 
+const NON_TRANSACTION_PATTERNS = [
+  /\b(?:promo|promosi|cashback|diskon|voucher|undian|hadiah|menangkan|penawaran\s+spesial)\b/i,
+  /\b(?:syarat\s+dan\s+ketentuan|terms\s+and\s+conditions|kebijakan\s+privasi|newsletter)\b/i,
+  /\b(?:will\s+be\s+inactive|is\s+inactive|has\s+been\s+closed|deleted\s+one\s+of\s+your)\b/i,
+  /\b(?:limit\s+transaksi|ubah\s+limit|perubahan\s+limit|e-?statement|recruitment)\b/i,
+  /\b(?:menunggu\s+pembayaran|belum\s+dibayar|gagal\s+diproses|transaksi\s+gagal)\b/i,
+];
+
+const TRANSACTION_INTENT_PATTERNS = [
+  /transaksi\s+berhasil/i,
+  /transfer\s+berhasil/i,
+  /pembayaran\s+berhasil/i,
+  /top[\s-]?up\s+berhasil/i,
+  /bukti\s+(?:transaksi|transfer|pembayaran)/i,
+  /notifikasi\s+(?:transaksi|transfer|pembayaran)/i,
+  /you\s+have\s+made\s+a\s+payment/i,
+  /transaction\s+status\s*[:\-]?\s*successful/i,
+  /berhasil\s+(?:diproses|diterima|dikirim)/i,
+  /(?:dana\s+masuk|transfer\s+masuk|pembayaran\s+diterima)/i,
+];
+
 const TRANSFER_PATTERNS = [
   /top\s*-?\s*up\s+(?:gopay|ovo|dana|shopeepay|linkaja|isaku|flazz|emoney|e-money)/i,
   /(?:isi\s+saldo|top\s*-?\s*up)\s+(?:e-?wallet|dompet)/i,
@@ -41,6 +62,20 @@ const TRANSFER_PATTERNS = [
 export function isOtpEmail(subject: string, body: string): boolean {
   const combined = `${subject}\n${body}`;
   return OTP_PATTERNS.some((pattern) => pattern.test(combined));
+}
+
+export function isNonTransactionEmail(subject: string, body: string): boolean {
+  const text = stripHtml(`${subject}\n${body}`);
+  const hasExplicitTx = TRANSACTION_INTENT_PATTERNS.some((p) => p.test(text));
+  if (NON_TRANSACTION_PATTERNS.some((p) => p.test(text)) && !hasExplicitTx) {
+    return true;
+  }
+  return !hasExplicitTx;
+}
+
+export function hasTransactionIntent(subject: string, body: string): boolean {
+  const text = stripHtml(`${subject}\n${body}`);
+  return TRANSACTION_INTENT_PATTERNS.some((p) => p.test(text));
 }
 
 export function isLikelyTransfer(subject: string, body: string): boolean {
@@ -60,9 +95,9 @@ export function parseRupiahInteger(text: string): number | null {
   if (!match) return null;
 
   let raw = match[1].trim();
-  // Strip trailing decimal cents like ,00 or .00
-  if (/[.,]\d{2}$/.test(raw)) {
-    raw = raw.slice(0, -3);
+  // Strip trailing decimal cents like ,00 / .00 / ,0 / .0
+  if (/[.,]\d{1,2}$/.test(raw)) {
+    raw = raw.replace(/[.,]\d{1,2}$/, "");
   }
   const digits = raw.replace(/[^\d]/g, "");
   if (!digits) return null;

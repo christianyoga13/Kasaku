@@ -96,6 +96,26 @@ function runParserTests() {
   assertEquals(mandiriIncome?.amount, 500000, "Mandiri income amount");
   assertEquals(mandiriIncome?.bank_name, "Mandiri", "Mandiri bank name");
 
+  // 9. Promo / limit info email with Rp300.000.000 MUST be ignored
+  const bcaPromo = parseBankEmail({
+    email_id: "fixture-bca-promo-001",
+    sender: "bca@bca.co.id",
+    subject: "Info Limit Transaksi Harian BCA",
+    body: "Nikmati kemudahan limit transaksi hingga Rp300.000.000 per hari dengan promo spesial BCA.",
+    received_at: "2027-01-01T02:00:00Z",
+  });
+  assertEquals(bcaPromo, null, "BCA promo/limit email ignored");
+
+  // 10. Unpaid / waiting payment email MUST be ignored
+  const unpaidEmail = parseBankEmail({
+    email_id: "fixture-unpaid-001",
+    sender: "noreply@tokopedia.com",
+    subject: "Menunggu Pembayaran Untuk Mandiri E-Money",
+    body: "Segera selesaikan pembayaran sebesar Rp100.000 sebelum batas waktu.",
+    received_at: "2027-01-01T03:00:00Z",
+  });
+  assertEquals(unpaidEmail, null, "Waiting payment email ignored");
+
   console.log("All Kasaku bank email parser tests passed!");
 }
 
