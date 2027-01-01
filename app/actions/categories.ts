@@ -22,7 +22,7 @@ export async function createCategoryAction(
     return { ok: false, error: "Sesi habis. Silakan masuk kembali." };
   }
 
-  const name = String(formData.get("name") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
   const type = String(formData.get("type") ?? "expense") as CategoryType;
 
   if (!name) {
@@ -67,7 +67,7 @@ export async function updateCategoryAction(
   }
 
   const id = String(formData.get("id") ?? "").trim();
-  const name = String(formData.get("name") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
   const type = String(formData.get("type") ?? "expense") as CategoryType;
 
   if (!id || !name) {

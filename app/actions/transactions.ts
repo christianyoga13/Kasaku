@@ -56,8 +56,20 @@ export async function createTransactionAction(
 
   const rawCategoryId = String(formData.get("category_id") ?? "").trim();
   const categoryId = type === "transfer" || !rawCategoryId ? null : rawCategoryId;
-  const merchant = String(formData.get("merchant") ?? "").trim();
-  const note = String(formData.get("note") ?? "").trim() || null;
+  if (categoryId) {
+    const { data: ownedCategory } = await supabase
+      .from("categories")
+      .select("id")
+      .eq("id", categoryId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!ownedCategory) {
+      return { ok: false, error: "Kategori tidak valid." };
+    }
+  }
+
+  const merchant = String(formData.get("merchant") ?? "").trim().slice(0, 120);
+  const note = String(formData.get("note") ?? "").trim().slice(0, 500) || null;
   const occurredAt = parseOccurredAt(formData.get("occurred_at"));
 
   const { error } = await supabase.from("transactions").insert({
@@ -113,8 +125,20 @@ export async function updateTransactionAction(
 
   const rawCategoryId = String(formData.get("category_id") ?? "").trim();
   const categoryId = type === "transfer" || !rawCategoryId ? null : rawCategoryId;
-  const merchant = String(formData.get("merchant") ?? "").trim();
-  const note = String(formData.get("note") ?? "").trim() || null;
+  if (categoryId) {
+    const { data: ownedCategory } = await supabase
+      .from("categories")
+      .select("id")
+      .eq("id", categoryId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!ownedCategory) {
+      return { ok: false, error: "Kategori tidak valid." };
+    }
+  }
+
+  const merchant = String(formData.get("merchant") ?? "").trim().slice(0, 120);
+  const note = String(formData.get("note") ?? "").trim().slice(0, 500) || null;
   const occurredAt = parseOccurredAt(formData.get("occurred_at"));
 
   const { error } = await supabase

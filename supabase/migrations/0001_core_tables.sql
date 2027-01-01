@@ -124,6 +124,7 @@ create policy "Users can delete own transactions"
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -142,6 +143,7 @@ create or replace function public.seed_default_categories()
 returns void
 language plpgsql
 security invoker
+set search_path = ''
 as $$
 declare
   v_user_id uuid := auth.uid();
