@@ -3,25 +3,32 @@
 // icon-color: blue; icon-glyph: wallet;
 
 /**
- * Kasaku iOS Widget (Scriptable)
- * - Mendukung Home Screen (Small & Medium) dan Lock Screen (Rectangular)
- * - Menyimpan URL & Token secara aman di iOS Keychain (tidak di-hardcode)
- * - Palet warna Editorial Slate & Cobalt (Light & Dark mode otomatis)
+ * Kasaku iOS Widget (Scriptable) — Dynamic Photo Background
+ * - Gambar 1 (bg-safe.jpg)  : Pengeluaran hari ini masih di bawah batas harian
+ * - Gambar 2 (bg-limit.jpg) : Pengeluaran hari ini sudah mencapai / melewati batas harian
+ * - Menyimpan URL & Token secara aman di iOS Keychain
+ * - Gambar di-cache lokal di iPhone supaya loading instan & hemat kuota
  */
 
 const KEY_URL = "kasaku_supabase_url";
 const KEY_TOKEN = "kasaku_summary_token";
 
-// Kasaku Semantic Colors (DESIGN.md)
+const BG_SAFE_URL =
+  "https://raw.githubusercontent.com/christianyoga13/Kasaku/main/public/widget/bg-safe.jpg";
+const BG_LIMIT_URL =
+  "https://raw.githubusercontent.com/christianyoga13/Kasaku/main/public/widget/bg-limit.jpg";
+
+// Kasaku Colors (tuned for high contrast over photo backgrounds)
 const COLORS = {
-  bg: Color.dynamic(new Color("#F8F9FB"), new Color("#111415")),
-  card: Color.dynamic(new Color("#FFFFFF"), new Color("#191C1E")),
-  primary: Color.dynamic(new Color("#0037B0"), new Color("#B7C4FF")),
-  text: Color.dynamic(new Color("#191C1E"), new Color("#E1E2E4")),
-  muted: Color.dynamic(new Color("#434655"), new Color("#C4C5D7")),
-  success: Color.dynamic(new Color("#15803D"), new Color("#86EFAC")),
-  warning: Color.dynamic(new Color("#B45309"), new Color("#FCD34D")),
-  error: Color.dynamic(new Color("#BA1A1A"), new Color("#FFB4AB")),
+  fallbackBg: Color.dynamic(new Color("#F8F9FB"), new Color("#111415")),
+  glassCard: new Color("#0C0F10", 0.72),
+  glassPill: new Color("#0C0F10", 0.58),
+  primary: new Color("#B7C4FF"),
+  text: new Color("#FFFFFF"),
+  muted: new Color("#D4D7E2"),
+  success: new Color("#86EFAC"),
+  warning: new Color("#FCD34D"),
+  error: new Color("#FF8A8A"),
 };
 
 function formatRp(amount, compact = false) {
@@ -62,6 +69,27 @@ function normalizeBaseUrl(rawUrl) {
   }
   clean = clean.replace(/\/functions\/v1\/.*$/i, "").replace(/\/+$/, "");
   return clean;
+}
+
+async function loadCachedImage(cacheName, url) {
+  try {
+    const fm = FileManager.local();
+    const dir = fm.joinPath(fm.cacheDirectory(), "kasaku-widget");
+    if (!fm.fileExists(dir)) {
+      fm.createDirectory(dir, true);
+    }
+    const filePath = fm.joinPath(dir, cacheName);
+    if (fm.fileExists(filePath)) {
+      return fm.readImage(filePath);
+    }
+    const req = new Request(url);
+    req.timeoutInterval = 15;
+    const img = await req.loadImage();
+    fm.writeImage(filePath, img);
+    return img;
+  } catch {
+    return null;
+  }
 }
 
 async function promptCredentials(defaultUrl = "") {
@@ -124,15 +152,15 @@ async function fetchSummary(creds) {
 
 function buildErrorWidget(message) {
   const w = new ListWidget();
-  w.backgroundColor = COLORS.bg;
+  w.backgroundColor = COLORS.fallbackBg;
   w.setPadding(14, 14, 14, 14);
   const title = w.addText("Kasaku");
   title.font = Font.boldSystemFont(13);
-  title.textColor = COLORS.primary;
+  title.textColor = new Color("#0037B0");
   w.addSpacer(6);
   const txt = w.addText(message);
   txt.font = Font.systemFont(12);
-  txt.textColor = COLORS.muted;
+  txt.textColor = Color.gray();
   return w;
 }
 
@@ -153,159 +181,171 @@ function buildLockScreenWidget(data) {
   return w;
 }
 
-function buildSmallWidget(data) {
+function buildSmallWidget(data, bgImg, atOrOverLimit) {
   const w = new ListWidget();
-  w.backgroundColor = COLORS.bg;
-  w.setPadding(14, 14, 14, 14);
+  w.backgroundColor = COLORS.fallbackBg;
+  if (bgImg) {
+    w.backgroundImage = bgImg;
+  }
+  w.setPadding(10, 10, 10, 10);
 
-  const header = w.addStack();
-  header.centerAlignContent();
-  const brand = header.addText("Kasaku");
-  brand.font = Font.boldSystemFont(12);
-  brand.textColor = COLORS.primary;
-  header.addSpacer();
-  const updated = header.addText(formatWibTime(data.updated_at));
-  updated.font = Font.mediumMonospacedSystemFont(10);
-  updated.textColor = COLORS.muted;
+  // Top translucent pill header
+  const topRow = w.addStack();
+  topRow.centerAlignContent();
 
-  w.addSpacer(8);
+  const brandPill = topRow.addStack();
+  brandPill.backgroundColor = COLORS.glassPill;
+  brandPill.cornerRadius = 8;
+  brandPill.setPadding(3, 7, 3, 7);
+  const brand = brandPill.addText(atOrOverLimit ? "Kasaku · Limit!" : "Kasaku");
+  brand.font = Font.boldSystemFont(10);
+  brand.textColor = atOrOverLimit ? COLORS.error : COLORS.text;
 
-  const lblToday = w.addText("Hari ini");
-  lblToday.font = Font.mediumSystemFont(11);
+  topRow.addSpacer();
+
+  // Keep center open so the photo face stays clear
+  w.addSpacer();
+
+  // Bottom frosted dark card for clear readability
+  const card = w.addStack();
+  card.layoutVertically();
+  card.backgroundColor = COLORS.glassCard;
+  card.cornerRadius = 12;
+  card.setPadding(8, 10, 8, 10);
+
+  const lblToday = card.addText("Hari ini");
+  lblToday.font = Font.mediumSystemFont(10);
   lblToday.textColor = COLORS.muted;
 
-  const overDaily =
-    data.daily_limit !== null && data.today_expense > data.daily_limit;
-  const valToday = w.addText(formatRp(data.today_expense));
-  valToday.font = Font.boldSystemFont(18);
-  valToday.textColor = overDaily ? COLORS.error : COLORS.text;
+  const valToday = card.addText(formatRp(data.today_expense));
+  valToday.font = Font.boldSystemFont(15);
+  valToday.textColor = atOrOverLimit ? COLORS.error : COLORS.text;
   valToday.minimumScaleFactor = 0.7;
   valToday.lineLimit = 1;
 
-  w.addSpacer(10);
+  card.addSpacer(3);
 
   const hasBudget = data.monthly_budget_remaining !== null;
-  const lblBottom = w.addText(hasBudget ? "Sisa budget" : "Pemasukan");
-  lblBottom.font = Font.mediumSystemFont(11);
-  lblBottom.textColor = COLORS.muted;
-
   const bottomVal = hasBudget
     ? data.monthly_budget_remaining
-    : data.monthly_income;
-  const valBottom = w.addText(formatRp(bottomVal));
-  valBottom.font = Font.semiboldSystemFont(14);
-  valBottom.textColor =
+    : data.monthly_balance;
+  const lblSub = card.addText(
+    `${hasBudget ? "Sisa" : "Saldo"} ${formatRp(bottomVal, true)}`
+  );
+  lblSub.font = Font.semiboldSystemFont(11);
+  lblSub.textColor =
     hasBudget && bottomVal < 0 ? COLORS.error : COLORS.success;
-  valBottom.minimumScaleFactor = 0.75;
-  valBottom.lineLimit = 1;
+  lblSub.lineLimit = 1;
 
   return w;
 }
 
-function buildMediumWidget(data) {
+function buildMediumWidget(data, bgImg, atOrOverLimit) {
   const w = new ListWidget();
-  w.backgroundColor = COLORS.bg;
-  w.setPadding(14, 16, 14, 16);
+  w.backgroundColor = COLORS.fallbackBg;
+  if (bgImg) {
+    w.backgroundImage = bgImg;
+  }
+  w.setPadding(10, 12, 10, 12);
 
-  // Top Header
+  // Top Header Pills
   const header = w.addStack();
   header.centerAlignContent();
-  const brand = header.addText("Kasaku");
-  brand.font = Font.boldSystemFont(13);
-  brand.textColor = COLORS.primary;
+
+  const brandPill = header.addStack();
+  brandPill.backgroundColor = COLORS.glassPill;
+  brandPill.cornerRadius = 8;
+  brandPill.setPadding(3, 8, 3, 8);
+  const brand = brandPill.addText(
+    atOrOverLimit ? "Kasaku · Batas harian tercapai" : "Kasaku"
+  );
+  brand.font = Font.boldSystemFont(11);
+  brand.textColor = atOrOverLimit ? COLORS.error : COLORS.text;
+
   header.addSpacer();
 
-  if (data.needs_review_count > 0) {
-    const badge = header.addText(`Perlu dicek: ${data.needs_review_count}  ·  `);
-    badge.font = Font.semiboldSystemFont(11);
-    badge.textColor = COLORS.warning;
-  }
-
-  const updated = header.addText(`${formatWibTime(data.updated_at)} WIB`);
+  const timePill = header.addStack();
+  timePill.backgroundColor = COLORS.glassPill;
+  timePill.cornerRadius = 8;
+  timePill.setPadding(3, 7, 3, 7);
+  const updated = timePill.addText(`${formatWibTime(data.updated_at)} WIB`);
   updated.font = Font.mediumMonospacedSystemFont(10);
   updated.textColor = COLORS.muted;
 
-  w.addSpacer(10);
+  // Leave middle area open so the photo subject is clearly visible
+  w.addSpacer();
 
-  // Main 3-Column Metrics Row
+  // Bottom 3-Column Frosted Glass Bar
   const row = w.addStack();
-  row.spacing = 10;
+  row.spacing = 8;
 
   // Col 1: Pengeluaran hari ini
   const c1 = row.addStack();
   c1.layoutVertically();
-  c1.backgroundColor = COLORS.card;
-  c1.cornerRadius = 12;
-  c1.setPadding(10, 10, 10, 10);
+  c1.backgroundColor = COLORS.glassCard;
+  c1.cornerRadius = 11;
+  c1.setPadding(7, 9, 7, 9);
 
   const c1Lbl = c1.addText("Hari ini");
-  c1Lbl.font = Font.mediumSystemFont(11);
+  c1Lbl.font = Font.mediumSystemFont(10);
   c1Lbl.textColor = COLORS.muted;
-  c1.addSpacer(4);
 
-  const overDaily =
-    data.daily_limit !== null && data.today_expense > data.daily_limit;
   const c1Val = c1.addText(formatRp(data.today_expense, true));
-  c1Val.font = Font.boldSystemFont(16);
-  c1Val.textColor = overDaily ? COLORS.error : COLORS.text;
+  c1Val.font = Font.boldSystemFont(14);
+  c1Val.textColor = atOrOverLimit ? COLORS.error : COLORS.text;
   c1Val.minimumScaleFactor = 0.7;
   c1Val.lineLimit = 1;
 
-  c1.addSpacer(2);
   const c1Sub = c1.addText(
     data.daily_limit !== null
-      ? `Batas ${formatRp(data.daily_limit, true)}`
+      ? `Maks ${formatRp(data.daily_limit, true)}`
       : "Tanpa batas"
   );
-  c1Sub.font = Font.systemFont(10);
-  c1Sub.textColor = overDaily ? COLORS.error : COLORS.muted;
+  c1Sub.font = Font.systemFont(9);
+  c1Sub.textColor = atOrOverLimit ? COLORS.error : COLORS.muted;
 
-  // Col 2: Sisa budget bulan ini
+  // Col 2: Sisa budget / Saldo
   const c2 = row.addStack();
   c2.layoutVertically();
-  c2.backgroundColor = COLORS.card;
-  c2.cornerRadius = 12;
-  c2.setPadding(10, 10, 10, 10);
+  c2.backgroundColor = COLORS.glassCard;
+  c2.cornerRadius = 11;
+  c2.setPadding(7, 9, 7, 9);
 
   const hasBudget = data.monthly_budget_remaining !== null;
-  const c2Lbl = c2.addText(hasBudget ? "Sisa budget" : "Saldo bulan");
-  c2Lbl.font = Font.mediumSystemFont(11);
+  const c2Lbl = c2.addText(hasBudget ? "Sisa budget" : "Saldo");
+  c2Lbl.font = Font.mediumSystemFont(10);
   c2Lbl.textColor = COLORS.muted;
-  c2.addSpacer(4);
 
   const c2Num = hasBudget ? data.monthly_budget_remaining : data.monthly_balance;
   const c2Val = c2.addText(formatRp(c2Num, true));
-  c2Val.font = Font.boldSystemFont(16);
+  c2Val.font = Font.boldSystemFont(14);
   c2Val.textColor = c2Num < 0 ? COLORS.error : COLORS.primary;
   c2Val.minimumScaleFactor = 0.7;
   c2Val.lineLimit = 1;
 
-  c2.addSpacer(2);
   const c2Sub = c2.addText(`Keluar ${formatRp(data.monthly_expense, true)}`);
-  c2Sub.font = Font.systemFont(10);
+  c2Sub.font = Font.systemFont(9);
   c2Sub.textColor = COLORS.muted;
 
   // Col 3: Pemasukan bulan ini
   const c3 = row.addStack();
   c3.layoutVertically();
-  c3.backgroundColor = COLORS.card;
-  c3.cornerRadius = 12;
-  c3.setPadding(10, 10, 10, 10);
+  c3.backgroundColor = COLORS.glassCard;
+  c3.cornerRadius = 11;
+  c3.setPadding(7, 9, 7, 9);
 
   const c3Lbl = c3.addText("Pemasukan");
-  c3Lbl.font = Font.mediumSystemFont(11);
+  c3Lbl.font = Font.mediumSystemFont(10);
   c3Lbl.textColor = COLORS.muted;
-  c3.addSpacer(4);
 
   const c3Val = c3.addText(formatRp(data.monthly_income, true));
-  c3Val.font = Font.boldSystemFont(16);
+  c3Val.font = Font.boldSystemFont(14);
   c3Val.textColor = COLORS.success;
   c3Val.minimumScaleFactor = 0.7;
   c3Val.lineLimit = 1;
 
-  c3.addSpacer(2);
   const c3Sub = c3.addText(data.period_month || "");
-  c3Sub.font = Font.mediumMonospacedSystemFont(10);
+  c3Sub.font = Font.mediumMonospacedSystemFont(9);
   c3Sub.textColor = COLORS.muted;
 
   return w;
@@ -329,13 +369,23 @@ async function main() {
       widget = buildErrorWidget(errorDetail);
     } else if (config.widgetFamily === "accessoryRectangular") {
       widget = buildLockScreenWidget(data);
-    } else if (config.widgetFamily === "small") {
-      widget = buildSmallWidget(data);
     } else {
-      widget = buildMediumWidget(data);
+      const atOrOverLimit =
+        data.daily_limit !== null && data.today_expense >= data.daily_limit;
+      const bgImg = await loadCachedImage(
+        atOrOverLimit ? "bg-limit.jpg" : "bg-safe.jpg",
+        atOrOverLimit ? BG_LIMIT_URL : BG_SAFE_URL
+      );
+
+      if (config.widgetFamily === "small") {
+        widget = buildSmallWidget(data, bgImg, atOrOverLimit);
+      } else {
+        widget = buildMediumWidget(data, bgImg, atOrOverLimit);
+      }
     }
   } catch (err) {
-    errorDetail = err && err.message ? err.message : "Gagal memuat ringkasan Kasaku.";
+    errorDetail =
+      err && err.message ? err.message : "Gagal memuat ringkasan Kasaku.";
     widget = buildErrorWidget(errorDetail);
   }
 
