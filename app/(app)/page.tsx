@@ -13,6 +13,7 @@ async function DashboardContent() {
     categories,
     transactions,
     budgets,
+    hiddenBanksCount,
     pendingFailedEmailsCount,
   } = await getAppSessionData(250);
 
@@ -29,6 +30,7 @@ async function DashboardContent() {
         budgets={budgets}
         initialMonth={currentMonth}
         todayKey={todayKey}
+        hiddenBanksCount={hiddenBanksCount}
         pendingFailedEmailsCount={pendingFailedEmailsCount}
       />
     </div>

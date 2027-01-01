@@ -1,7 +1,9 @@
+import { filterTransactionsByBanks, getDisabledBankSet } from "@/lib/banks";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type {
   ApiToken,
+  BankPreference,
   Budget,
   Category,
   FailedEmail,
@@ -14,7 +16,10 @@ export interface AppSessionData {
   userEmail: string | null;
   categories: Category[];
   transactions: Transaction[];
+  allTransactions: Transaction[];
   budgets: Budget[];
+  bankPreferences: BankPreference[];
+  hiddenBanksCount: number;
   pendingFailedEmailsCount: number;
 }
 
@@ -27,7 +32,10 @@ export async function getAppSessionData(
       userEmail: null,
       categories: [],
       transactions: [],
+      allTransactions: [],
       budgets: [],
+      bankPreferences: [],
+      hiddenBanksCount: 0,
       pendingFailedEmailsCount: 0,
     };
   }
@@ -39,7 +47,10 @@ export async function getAppSessionData(
       userEmail: null,
       categories: [],
       transactions: [],
+      allTransactions: [],
       budgets: [],
+      bankPreferences: [],
+      hiddenBanksCount: 0,
       pendingFailedEmailsCount: 0,
     };
   }
@@ -54,12 +65,15 @@ export async function getAppSessionData(
       userEmail: null,
       categories: [],
       transactions: [],
+      allTransactions: [],
       budgets: [],
+      bankPreferences: [],
+      hiddenBanksCount: 0,
       pendingFailedEmailsCount: 0,
     };
   }
 
-  const [categoriesRes, transactionsRes, failedRes, budgetsRes] =
+  const [categoriesRes, transactionsRes, failedRes, budgetsRes, bankPrefsRes] =
     await Promise.all([
       supabase
         .from("categories")
@@ -82,6 +96,10 @@ export async function getAppSessionData(
         .select(
           "id, user_id, category_id, period_month, amount, budget_type, created_at, updated_at"
         ),
+      supabase
+        .from("bank_preferences")
+        .select("id, user_id, bank_name, is_enabled, created_at, updated_at")
+        .order("bank_name", { ascending: true }),
     ]);
 
   const rawTx = (transactionsRes.data ?? []) as Array<
@@ -93,7 +111,7 @@ export async function getAppSessionData(
     }
   >;
 
-  const transactions: Transaction[] = rawTx.map((tx) => ({
+  const allTransactions: Transaction[] = rawTx.map((tx) => ({
     ...tx,
     amount: Number(tx.amount),
     category: Array.isArray(tx.category) ? (tx.category[0] ?? null) : tx.category,
@@ -106,12 +124,25 @@ export async function getAppSessionData(
         amount: Number(b.amount),
       }));
 
+  const bankPreferences: BankPreference[] = bankPrefsRes.error
+    ? []
+    : ((bankPrefsRes.data ?? []) as BankPreference[]);
+
+  const transactions = filterTransactionsByBanks(
+    allTransactions,
+    bankPreferences
+  );
+  const hiddenBanksCount = getDisabledBankSet(bankPreferences).size;
+
   return {
     supabaseReady: true,
     userEmail: user.email ?? null,
     categories: (categoriesRes.data ?? []) as Category[],
     transactions,
+    allTransactions,
     budgets,
+    bankPreferences,
+    hiddenBanksCount,
     pendingFailedEmailsCount: failedRes.error ? 0 : (failedRes.count ?? 0),
   };
 }
