@@ -1,27 +1,33 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { AppShell } from "@/components/app-shell";
 import { SetupBanner } from "@/components/setup-banner";
-import { TransactionList } from "@/components/transaction-list";
+import { TransactionsExplorer } from "@/components/transactions-explorer";
 import { getAppSessionData } from "@/lib/data";
+import { getWIBPeriodMonth } from "@/lib/format";
 
 async function TransactionsContent() {
+  await io();
   const { supabaseReady, categories, transactions } =
-    await getAppSessionData(100);
+    await getAppSessionData(300);
+
+  const currentMonth = getWIBPeriodMonth(new Date());
 
   return (
     <AppShell categories={categories} supabaseReady={supabaseReady}>
       <header className="space-y-1">
         <p className="text-xs font-medium text-on-surface-variant">Riwayat</p>
         <h1 className="font-display text-2xl font-bold tracking-tight text-on-surface">
-          Semua transaksi
+          Transaksi
         </h1>
       </header>
 
       {!supabaseReady ? <SetupBanner /> : null}
 
-      <TransactionList
+      <TransactionsExplorer
         transactions={transactions}
-        emptyMessage="Belum ada transaksi. Tekan tombol + di navigasi bawah untuk mencatat."
+        categories={categories}
+        initialMonth={currentMonth}
       />
     </AppShell>
   );
