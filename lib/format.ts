@@ -107,3 +107,40 @@ export function formatRelativeDateWIB(
     year: "numeric",
   }).format(d);
 }
+
+/**
+ * Format YYYY-MM into Indonesian month label, e.g. "2027-01" -> "Januari 2027".
+ */
+export function formatMonthLabel(periodMonth: string): string {
+  const [yearStr, monthStr] = periodMonth.split("-");
+  const year = Number.parseInt(yearStr ?? "", 10);
+  const month = Number.parseInt(monthStr ?? "", 10);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) {
+    return periodMonth;
+  }
+  const date = new Date(Date.UTC(year, month - 1, 15));
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: DEFAULT_TIMEZONE,
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+/**
+ * Shift a YYYY-MM string by deltaMonths (-1 for previous month, +1 for next).
+ */
+export function shiftPeriodMonth(
+  periodMonth: string,
+  deltaMonths: number
+): string {
+  const [yearStr, monthStr] = periodMonth.split("-");
+  const year = Number.parseInt(yearStr ?? "", 10);
+  const month = Number.parseInt(monthStr ?? "", 10);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) {
+    return periodMonth;
+  }
+  const shifted = new Date(Date.UTC(year, month - 1 + deltaMonths, 15));
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
