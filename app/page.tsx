@@ -12,6 +12,7 @@ async function DashboardContent() {
     supabaseReady,
     categories,
     transactions,
+    budgets,
     pendingFailedEmailsCount,
   } = await getAppSessionData(250);
 
@@ -24,6 +25,7 @@ async function DashboardContent() {
       {!supabaseReady ? <SetupBanner /> : null}
       <DashboardView
         transactions={transactions}
+        budgets={budgets}
         initialMonth={currentMonth}
         todayKey={todayKey}
         pendingFailedEmailsCount={pendingFailedEmailsCount}

@@ -13,11 +13,12 @@ const MAX_EMAILS_PER_RUN = 20;
 
 // Sesuaikan daftar pengirim email bank/e-wallet yang kamu pakai (whitelist saja, bukan seluruh inbox)
 const BANK_SENDERS = [
+  "wondr@bni.co.id",
+  "noreply@jago.com",
   "bca@bca.co.id",
   "noreply@bankmandiri.co.id",
   "noreply@mandiri.co.id",
   "cs@seabank.co.id",
-  "noreply@jago.com",
   "halo@bcadigital.co.id",
   "no-reply@gojek.com",
   "noreply@ovo.id",
@@ -31,13 +32,27 @@ function getConfig_() {
   const props = PropertiesService.getScriptProperties();
   const baseUrl = (props.getProperty("KASAKU_SUPABASE_URL") || "").replace(/\/+$/, "");
   const token = (props.getProperty("KASAKU_INGEST_TOKEN") || "").trim();
+  const accountPrefix = (props.getProperty("KASAKU_ACCOUNT_PREFIX") || "").trim();
 
   if (!baseUrl || !token) {
     throw new Error(
       "Lengkapi Script Properties KASAKU_SUPABASE_URL dan KASAKU_INGEST_TOKEN terlebih dahulu."
     );
   }
-  return { baseUrl, token };
+  return { baseUrl, token, accountPrefix };
+}
+
+function cleanBodyText_(msg) {
+  const plain = msg.getPlainBody() || "";
+  const raw = plain.trim() ? plain : msg.getBody() || "";
+  return raw
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 6000);
 }
 
 function getOrCreateLabel_(name) {
@@ -48,7 +63,7 @@ function getOrCreateLabel_(name) {
  * Pasang Time-Driven Trigger: tiap 5 menit.
  */
 function pollBankEmails() {
-  const { baseUrl, token } = getConfig_();
+  const { baseUrl, token, accountPrefix } = getConfig_();
   const processedLabel = getOrCreateLabel_(PROCESSED_LABEL_NAME);
 
   const senderQuery = BANK_SENDERS.map((addr) => `from:${addr}`).join(" OR ");
@@ -63,15 +78,16 @@ function pollBankEmails() {
 
     for (const msg of messages) {
       const subject = msg.getSubject() || "";
-      const body = (msg.getPlainBody() || "").slice(0, 6000);
+      const body = cleanBodyText_(msg);
 
       // Lewati email OTP secara eksplisit
       if (OTP_REGEX.test(`${subject}\n${body}`)) {
         continue;
       }
 
+      const emailId = accountPrefix ? `${accountPrefix}:${msg.getId()}` : msg.getId();
       const payload = {
-        email_id: msg.getId(),
+        email_id: emailId,
         sender: msg.getFrom() || "",
         subject,
         body,

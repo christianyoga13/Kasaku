@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
 import { useCatatSheet } from "@/components/app-shell";
+import { buildTransactionsCsv, triggerCsvDownload } from "@/lib/csv";
 import {
   formatMonthLabel,
   formatRelativeDateWIB,
@@ -248,22 +249,38 @@ export function TransactionsExplorer({
         </div>
       ) : null}
 
-      {/* Compact Filtered Summary */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-[12px] bg-surface-container-low px-3.5 py-2.5">
-          <p className="text-[11px] text-on-surface-variant">
-            Total pengeluaran ({filtered.length})
-          </p>
-          <p className="font-display text-sm font-semibold text-on-surface tabular-nums">
-            {formatRupiah(totals.expense)}
-          </p>
+      {/* Compact Filtered Summary + Export CSV */}
+      <div className="flex items-stretch gap-2">
+        <div className="grid flex-1 grid-cols-2 gap-2">
+          <div className="rounded-[12px] bg-surface-container-low px-3 py-2.5">
+            <p className="text-[11px] text-on-surface-variant">
+              Pengeluaran ({filtered.length})
+            </p>
+            <p className="font-display text-sm font-semibold text-on-surface tabular-nums truncate">
+              {formatRupiah(totals.expense)}
+            </p>
+          </div>
+          <div className="rounded-[12px] bg-surface-container-low px-3 py-2.5">
+            <p className="text-[11px] text-on-surface-variant">Pemasukan</p>
+            <p className="font-display text-sm font-semibold text-success tabular-nums truncate">
+              {formatRupiah(totals.income)}
+            </p>
+          </div>
         </div>
-        <div className="rounded-[12px] bg-surface-container-low px-3.5 py-2.5">
-          <p className="text-[11px] text-on-surface-variant">Total pemasukan</p>
-          <p className="font-display text-sm font-semibold text-success tabular-nums">
-            {formatRupiah(totals.income)}
-          </p>
-        </div>
+        <button
+          type="button"
+          disabled={filtered.length === 0}
+          onClick={() => {
+            const csv = buildTransactionsCsv(filtered);
+            const suffix = allMonths ? "semua" : selectedMonth;
+            triggerCsvDownload(csv, `kasaku-transaksi-${suffix}.csv`);
+          }}
+          aria-label="Export CSV"
+          title="Export CSV"
+          className="flex w-11 shrink-0 items-center justify-center rounded-[12px] border border-outline-variant/60 bg-surface-container-lowest text-primary hover:bg-surface-container-low disabled:opacity-40"
+        >
+          <Download className="h-4 w-4" />
+        </button>
       </div>
 
       {/* Date-Grouped Compact Ledger */}
