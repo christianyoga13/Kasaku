@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ChevronRight, LogOut, Tag } from "lucide-react";
+import { ChevronRight, Inbox, KeyRound, LogOut, Tag } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { AppShell } from "@/components/app-shell";
 import { SetupBanner } from "@/components/setup-banner";
 import { getAppSessionData } from "@/lib/data";
 
 async function SettingsContent() {
-  const { supabaseReady, userEmail, categories } = await getAppSessionData(1);
+  const { supabaseReady, userEmail, categories, pendingFailedEmailsCount } =
+    await getAppSessionData(1);
 
   return (
     <AppShell categories={categories} supabaseReady={supabaseReady}>
@@ -33,6 +34,49 @@ async function SettingsContent() {
               <p className="text-sm font-medium text-on-surface">Kategori</p>
               <p className="text-xs text-on-surface-variant">
                 Kelola kategori pengeluaran &amp; pemasukan
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 text-on-surface-variant" />
+        </Link>
+
+        <Link
+          href="/review"
+          className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-100 ease-out hover:bg-surface-container-low"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-warning-container text-on-warning-container">
+              <Inbox className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-on-surface">Perlu dicek</p>
+              <p className="text-xs text-on-surface-variant">
+                Konfirmasi transaksi email &amp; antrean gagal terbaca
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {pendingFailedEmailsCount > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-[11px] font-semibold text-on-warning tabular-nums">
+                {pendingFailedEmailsCount}
+              </span>
+            ) : null}
+            <ChevronRight className="h-4 w-4 text-on-surface-variant" />
+          </div>
+        </Link>
+
+        <Link
+          href="/settings/tokens"
+          className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-100 ease-out hover:bg-surface-container-low"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <KeyRound className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-on-surface">Token API</p>
+              <p className="text-xs text-on-surface-variant">
+                Token rahasia untuk Apps Script, Scriptable &amp; Shortcut
               </p>
             </div>
           </div>
