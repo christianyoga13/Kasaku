@@ -46,8 +46,11 @@ const TRANSACTION_INTENT_PATTERNS = [
   /top[\s-]?up\s+berhasil/i,
   /bukti\s+(?:transaksi|transfer|pembayaran)/i,
   /notifikasi\s+(?:transaksi|transfer|pembayaran)/i,
+  /internet\s+transaction\s+journal/i,
+  /you\s+just\s+made\s+a\s+transaction/i,
   /you\s+have\s+made\s+a\s+payment/i,
   /transaction\s+status\s*[:\-]?\s*successful/i,
+  /status\s*:\s*successful/i,
   /berhasil\s+(?:diproses|diterima|dikirim)/i,
   /(?:dana\s+masuk|transfer\s+masuk|pembayaran\s+diterima)/i,
 ];

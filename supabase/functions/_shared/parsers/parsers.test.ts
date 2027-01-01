@@ -25,16 +25,17 @@ function runParserTests() {
     "Normal transaction not OTP"
   );
 
-  // 3. wondr by BNI QRIS expense (HTML format)
+  // 3. wondr by BNI QRIS expense (HTML format — strips city/postal cleanly)
   const wondrQris = parseBankEmail({
     email_id: "fixture-wondr-001",
     sender: "wondr@bni.co.id",
     subject: "Transaksi berhasil!",
-    body: "<html><style>body{color:#000}</style><body><p>Hai, PENGGUNA CONTOH</p><p>Penerima Kopi Contoh, Makanan Jakarta Selatan, 12930, ID Sumber dana PENGGUNA CONTOH TAPLUS MUDA Detail pembayaran Nominal Rp6.000 Total Rp6.000</p></body></html>",
-    received_at: "2026-12-14T09:04:38Z",
+    body: "<html><style>body{color:#000}</style><body><p>Hai, PENGGUNA CONTOH</p><p>Penerima WARKOP KAKAK JAKARTA SELATAN, 12930, ID Sumber dana PENGGUNA CONTOH TAPLUS MUDA Detail pembayaran Nominal Rp7.000 Total Rp7.000</p></body></html>",
+    received_at: "2026-12-02T00:30:54Z",
   });
   assertEquals(wondrQris?.type, "expense", "wondr QRIS type");
-  assertEquals(wondrQris?.amount, 6000, "wondr QRIS amount");
+  assertEquals(wondrQris?.amount, 7000, "wondr QRIS amount");
+  assertEquals(wondrQris?.merchant, "WARKOP KAKAK", "wondr clean merchant");
   assertEquals(wondrQris?.bank_name, "BNI wondr", "wondr bank name");
   assertEquals(wondrQris?.confidence, "high", "wondr confidence");
 
@@ -72,17 +73,29 @@ function runParserTests() {
   });
   assertEquals(jagoNotice, null, "Jago non-transaction returns null");
 
-  // 7. BCA QRIS expense
-  const bcaExpense = parseBankEmail({
-    email_id: "fixture-bca-001",
-    sender: "bca@bca.co.id",
-    subject: "Notifikasi Transaksi QRIS BCA",
-    body: "Transaksi QRIS berhasil sebesar Rp 45.000,00 di KOPI KENANGAN pada 01/01/2027 14:20 WIB.",
-    received_at: "2027-01-01T07:20:00Z",
+  // 7. myBCA Virtual Account ("Internet Transaction Journal")
+  const myBcaVa = parseBankEmail({
+    email_id: "fixture-bca-va-001",
+    sender: "BCA <bca@bca.co.id>",
+    subject: "Internet Transaction Journal",
+    body: "Hello PENGGUNA CONTOH, You just made a transaction through myBCA. Status : Successful Transaction Date : 31 Dec 2026 16:32:03 Transfer Type : Transfer to BCA Virtual Account Source of Fund : 7611xxxx53 BCA Virtual Account No. : 80777000000000000 Name : PLSTokopediaUser Company/Product Name : PT TOKOPEDIA / TOKOPEDIA Bill Total : IDR 202,500.00 Total Payment : IDR 202,500.00",
+    received_at: "2026-12-31T09:32:03Z",
   });
-  assertEquals(bcaExpense?.type, "expense", "BCA expense type");
-  assertEquals(bcaExpense?.amount, 45000, "BCA expense amount");
-  assertEquals(bcaExpense?.bank_name, "BCA", "BCA bank name");
+  assertEquals(myBcaVa?.type, "expense", "myBCA VA type");
+  assertEquals(myBcaVa?.amount, 202500, "myBCA VA amount");
+  assertEquals(myBcaVa?.merchant, "PT TOKOPEDIA / TOKOPEDIA", "myBCA VA merchant");
+  assertEquals(myBcaVa?.bank_name, "BCA", "myBCA VA bank name");
+
+  // 7b. myBCA QRIS with "Merchant Location" MUST extract real Merchant Name, NEVER "Location"
+  const myBcaQris = parseBankEmail({
+    email_id: "fixture-bca-qris-001",
+    sender: "BCA <bca@bca.co.id>",
+    subject: "Internet Transaction Journal",
+    body: "Status : Successful Payment to : KOPI KENANGAN Merchant Location : JAKARTA SELATAN Total Payment : IDR 17,000.00",
+    received_at: "2026-12-28T06:58:00Z",
+  });
+  assertEquals(myBcaQris?.amount, 17000, "myBCA QRIS amount");
+  assertEquals(myBcaQris?.merchant, "KOPI KENANGAN", "myBCA QRIS merchant (not Location)");
 
   // 8. Mandiri Livin' income
   const mandiriIncome = parseBankEmail({

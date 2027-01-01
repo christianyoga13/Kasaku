@@ -29,7 +29,7 @@ const OTP_REGEX =
   /\b(otp|one[-\s]?time\s+password|kode\s+verifikasi|jangan\s+berikan\s+kode|kode\s+rahasia|verification\s+code)\b/i;
 
 const TX_INTENT_REGEX =
-  /(transaksi\s+berhasil|transfer\s+berhasil|pembayaran\s+berhasil|top[\s-]?up\s+berhasil|bukti\s+(transaksi|transfer|pembayaran)|notifikasi\s+(transaksi|transfer|pembayaran)|you\s+have\s+made\s+a\s+payment|transaction\s+status\s*[:\-]?\s*successful|berhasil\s+(diproses|diterima|dikirim)|dana\s+masuk|transfer\s+masuk)/i;
+  /(transaksi\s+berhasil|transfer\s+berhasil|pembayaran\s+berhasil|top[\s-]?up\s+berhasil|bukti\s+(transaksi|transfer|pembayaran)|notifikasi\s+(transaksi|transfer|pembayaran)|internet\s+transaction\s+journal|you\s+just\s+made\s+a\s+transaction|you\s+have\s+made\s+a\s+payment|transaction\s+status\s*[:\-]?\s*successful|status\s*:\s*successful|berhasil\s+(diproses|diterima|dikirim)|dana\s+masuk|transfer\s+masuk)/i;
 
 function getConfig_() {
   const props = PropertiesService.getScriptProperties();
@@ -46,13 +46,14 @@ function getConfig_() {
 }
 
 function cleanBodyText_(msg) {
-  const plain = msg.getPlainBody() || "";
-  const raw = plain.trim() ? plain : msg.getBody() || "";
+  const html = msg.getBody() || "";
+  const raw = html.trim() ? html : msg.getPlainBody() || "";
   return raw
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 6000);
