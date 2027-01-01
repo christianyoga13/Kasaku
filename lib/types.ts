@@ -49,6 +49,15 @@ export interface PushSubscriptionRecord {
   created_at: string;
 }
 
+export interface BankPreference {
+  id: string;
+  user_id: string;
+  bank_name: string;
+  is_enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Category {
   id: string;
   user_id: string;

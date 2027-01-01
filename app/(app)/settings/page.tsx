@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   BarChart3,
   Bell,
+  Building2,
   ChevronRight,
   Inbox,
   KeyRound,
@@ -16,8 +17,13 @@ import { SetupBanner } from "@/components/setup-banner";
 import { getAppSessionData } from "@/lib/data";
 
 async function SettingsContent() {
-  const { supabaseReady, userEmail, categories, pendingFailedEmailsCount } =
-    await getAppSessionData(1);
+  const {
+    supabaseReady,
+    userEmail,
+    categories,
+    hiddenBanksCount,
+    pendingFailedEmailsCount,
+  } = await getAppSessionData(1);
 
   return (
     <div className="kasaku-page-enter space-y-6">
@@ -50,6 +56,31 @@ async function SettingsContent() {
             </div>
           </div>
           <ChevronRight className="h-4 w-4 text-on-surface-variant" />
+        </Link>
+
+        <Link
+          href="/settings/banks"
+          className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-100 ease-out hover:bg-surface-container-low"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Building2 className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-on-surface">Sumber Bank</p>
+              <p className="text-xs text-on-surface-variant">
+                Pilih bank &amp; e-wallet yang ingin ditampilkan
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {hiddenBanksCount > 0 ? (
+              <span className="rounded-full bg-surface-variant px-2 py-0.5 text-[11px] font-semibold text-on-surface tabular-nums">
+                {hiddenBanksCount} disembunyikan
+              </span>
+            ) : null}
+            <ChevronRight className="h-4 w-4 text-on-surface-variant" />
+          </div>
         </Link>
 
         <Link

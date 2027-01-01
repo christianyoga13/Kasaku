@@ -18,6 +18,7 @@ interface DashboardViewProps {
   budgets: Budget[];
   initialMonth: string;
   todayKey: string;
+  hiddenBanksCount?: number;
   pendingFailedEmailsCount: number;
 }
 
@@ -26,6 +27,7 @@ export function DashboardView({
   budgets,
   initialMonth,
   todayKey,
+  hiddenBanksCount = 0,
   pendingFailedEmailsCount,
 }: DashboardViewProps) {
   const [selectedMonth, setSelectedMonth] = useState(initialMonth);
@@ -135,6 +137,19 @@ export function DashboardView({
           </button>
         </div>
       </header>
+
+      {/* Active Bank Filter Indicator */}
+      {hiddenBanksCount > 0 ? (
+        <Link
+          href="/settings/banks"
+          className="flex items-center justify-between rounded-[12px] border border-outline-variant/60 bg-surface-container-low px-3.5 py-2 text-xs text-on-surface-variant hover:bg-surface-container"
+        >
+          <span>
+            Filter bank aktif ({hiddenBanksCount} sumber disembunyikan)
+          </span>
+          <span className="font-semibold text-primary">Ubah</span>
+        </Link>
+      ) : null}
 
       {/* Primary Balance Card */}
       <section className="rounded-[16px] border border-outline-variant/60 bg-surface-container-lowest p-5 space-y-4">
