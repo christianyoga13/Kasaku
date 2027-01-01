@@ -1,0 +1,32 @@
+import { bcaParser } from "./bca.ts";
+import { genericIndonesianBankParser } from "./generic.ts";
+import { mandiriParser } from "./mandiri.ts";
+import type {
+  BankEmailParser,
+  ParsedTransaction,
+  RawEmailPayload,
+} from "./types.ts";
+
+export const PARSER_REGISTRY: BankEmailParser[] = [
+  bcaParser,
+  mandiriParser,
+  genericIndonesianBankParser,
+];
+
+export function parseBankEmail(
+  email: RawEmailPayload
+): ParsedTransaction | null {
+  for (const parser of PARSER_REGISTRY) {
+    if (!parser.canParse(email)) continue;
+    try {
+      const result = parser.parse(email);
+      if (result) return result;
+    } catch {
+      // Fail-safe: continue to next parser or fall through to failed_emails
+    }
+  }
+  return null;
+}
+
+export { isOtpEmail, parseRupiahInteger } from "./types.ts";
+export type { BankEmailParser, ParsedTransaction, RawEmailPayload } from "./types.ts";

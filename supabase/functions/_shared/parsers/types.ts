@@ -1,0 +1,82 @@
+export interface RawEmailPayload {
+  email_id: string;
+  sender: string;
+  subject: string;
+  body: string;
+  received_at: string;
+}
+
+export interface ParsedTransaction {
+  type: "expense" | "income" | "transfer";
+  amount: number; // Integer Rupiah
+  merchant: string;
+  bank_name: string;
+  occurred_at: string; // ISO-8601
+  confidence: "high" | "low";
+}
+
+export interface BankEmailParser {
+  readonly id: string;
+  readonly bankName: string;
+  canParse(email: RawEmailPayload): boolean;
+  parse(email: RawEmailPayload): ParsedTransaction | null;
+}
+
+const OTP_PATTERNS = [
+  /\botp\b/i,
+  /kode\s+verifikasi/i,
+  /one[-\s]?time\s+password/i,
+  /jangan\s+berikan\s+kode/i,
+  /kode\s+rahasia/i,
+  /verification\s+code/i,
+];
+
+const TRANSFER_PATTERNS = [
+  /top\s*-?\s*up\s+(?:gopay|ovo|dana|shopeepay|linkaja|isaku|flazz|emoney|e-money)/i,
+  /(?:isi\s+saldo|top\s*-?\s*up)\s+(?:e-?wallet|dompet)/i,
+  /transfer\s+ke\s+rekening\s+sendiri/i,
+  /pindah\s+dana/i,
+];
+
+export function isOtpEmail(subject: string, body: string): boolean {
+  const combined = `${subject}\n${body}`;
+  return OTP_PATTERNS.some((pattern) => pattern.test(combined));
+}
+
+export function isLikelyTransfer(subject: string, body: string): boolean {
+  const combined = `${subject}\n${body}`;
+  return TRANSFER_PATTERNS.some((pattern) => pattern.test(combined));
+}
+
+/**
+ * Parse Indonesian Rupiah strings such as:
+ * "Rp 150.000,00", "Rp45.000", "IDR 1,250,000.00", "IDR 250.000"
+ * Returns positive integer Rupiah or null.
+ */
+export function parseRupiahInteger(text: string): number | null {
+  const match = text.match(
+    /(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,2})?|[0-9]+)/i
+  );
+  if (!match) return null;
+
+  let raw = match[1].trim();
+  // Strip trailing decimal cents like ,00 or .00
+  if (/[.,]\d{2}$/.test(raw)) {
+    raw = raw.slice(0, -3);
+  }
+  const digits = raw.replace(/[^\d]/g, "");
+  if (!digits) return null;
+
+  const value = Number.parseInt(digits, 10);
+  if (!Number.isSafeInteger(value) || value <= 0) return null;
+  return value;
+}
+
+export function cleanMerchant(raw: string | null | undefined, fallback: string): string {
+  const cleaned = (raw ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/^[:\-\s]+|[:\-\s.]+$/g, "")
+    .trim()
+    .slice(0, 120);
+  return cleaned || fallback;
+}
