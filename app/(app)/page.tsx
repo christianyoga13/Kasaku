@@ -15,7 +15,7 @@ async function DashboardContent() {
     budgets,
     hiddenBanksCount,
     pendingFailedEmailsCount,
-  } = await getAppSessionData(250);
+  } = await getAppSessionData(1000);
 
   const now = new Date();
   const currentMonth = getWIBPeriodMonth(now);
