@@ -33,6 +33,7 @@ export function DashboardView({
   const [selectedMonth, setSelectedMonth] = useState(initialMonth);
 
   const stats = useMemo(() => {
+    let carryOverBalance = 0;
     let monthlyIncome = 0;
     let monthlyExpense = 0;
     let todayExpense = 0;
@@ -50,6 +51,13 @@ export function DashboardView({
 
       if (txDate === todayKey && tx.type === "expense") {
         todayExpense += tx.amount;
+      }
+
+      // Accumulate carry-over balance from all months strictly before selectedMonth
+      if (txMonth < selectedMonth) {
+        if (tx.type === "income") carryOverBalance += tx.amount;
+        else if (tx.type === "expense") carryOverBalance -= tx.amount;
+        continue;
       }
 
       if (txMonth !== selectedMonth) continue;
@@ -87,10 +95,15 @@ export function DashboardView({
       )
       .reduce((sum, b) => sum + b.amount, 0);
 
+    const monthlyNet = monthlyIncome - monthlyExpense;
+    const totalBalance = carryOverBalance + monthlyNet;
+
     return {
+      carryOverBalance,
+      monthlyNet,
       monthlyIncome,
       monthlyExpense,
-      monthlyBalance: monthlyIncome - monthlyExpense,
+      monthlyBalance: totalBalance,
       todayExpense,
       dailyLimit,
       monthlyBudgetTotal,
@@ -155,11 +168,22 @@ export function DashboardView({
       <section className="rounded-[16px] border border-outline-variant/60 bg-surface-container-lowest p-5 space-y-4">
         <div className="space-y-1">
           <p className="text-xs font-medium text-on-surface-variant">
-            Saldo bulan ini
+            {isCurrentMonth ? "Saldo saat ini" : "Saldo akhir bulan"}
           </p>
-          <p className="font-display text-[30px] leading-[36px] font-bold tracking-tight text-primary tabular-nums">
+          <p
+            className={`font-display text-[30px] leading-[36px] font-bold tracking-tight tabular-nums ${
+              stats.monthlyBalance < 0 ? "text-error" : "text-primary"
+            }`}
+          >
             {formatRupiah(stats.monthlyBalance)}
           </p>
+          {stats.carryOverBalance !== 0 ? (
+            <p className="text-xs text-on-surface-variant tabular-nums">
+              Sisa bulan lalu {formatRupiah(stats.carryOverBalance)} &middot;
+              Bulan ini{" "}
+              {formatRupiah(stats.monthlyNet, { showSign: true })}
+            </p>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-2 gap-3 pt-2 border-t border-outline-variant/40">
