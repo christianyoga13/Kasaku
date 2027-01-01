@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   const now = new Date();
   const todayDate = getDateKeyInTz(now, DEFAULT_TZ); // YYYY-MM-DD (WIB)
   const periodMonth = todayDate.slice(0, 7); // YYYY-MM (WIB)
-  const monthStartIso = `${periodMonth}-01T00:00:00+07:00`;
+  const monthStartMs = new Date(`${periodMonth}-01T00:00:00+07:00`).getTime();
   const dayStartMs = new Date(`${todayDate}T00:00:00+07:00`).getTime();
 
   const supabase = createServiceRoleClient();
@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
       .from("transactions")
       .select("type, amount, occurred_at")
       .eq("user_id", auth.userId)
-      .gte("occurred_at", monthStartIso),
+      .in("type", ["expense", "income"]),
     supabase
       .from("budgets")
       .select("amount, budget_type, period_month")
@@ -70,17 +70,26 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Internal server error" }, 500);
   }
 
+  let carryOverBalance = 0;
   let todayExpense = 0;
   let monthlyIncome = 0;
   let monthlyExpense = 0;
 
   for (const tx of txRes.data ?? []) {
     const amt = Number(tx.amount);
+    const txMs = new Date(tx.occurred_at).getTime();
+
+    if (txMs < monthStartMs) {
+      if (tx.type === "income") carryOverBalance += amt;
+      else if (tx.type === "expense") carryOverBalance -= amt;
+      continue;
+    }
+
     if (tx.type === "income") {
       monthlyIncome += amt;
     } else if (tx.type === "expense") {
       monthlyExpense += amt;
-      if (new Date(tx.occurred_at).getTime() >= dayStartMs) {
+      if (txMs >= dayStartMs) {
         todayExpense += amt;
       }
     }
@@ -111,9 +120,10 @@ Deno.serve(async (req: Request) => {
     today_date: todayDate,
     today_expense: todayExpense,
     daily_limit: dailyLimit,
+    carry_over_balance: carryOverBalance,
     monthly_income: monthlyIncome,
     monthly_expense: monthlyExpense,
-    monthly_balance: monthlyIncome - monthlyExpense,
+    monthly_balance: carryOverBalance + (monthlyIncome - monthlyExpense),
     monthly_budget_total: monthlyBudgetTotal > 0 ? monthlyBudgetTotal : null,
     monthly_budget_remaining: monthlyBudgetRemaining,
     needs_review_count: needsReviewCount,
