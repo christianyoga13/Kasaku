@@ -1,6 +1,7 @@
 "use client";
 
 import { useCatatSheet } from "@/components/app-shell";
+import { BankLeadingIcon, BankSourcePill } from "@/components/bank-badge";
 import {
   formatRelativeDateWIB,
   formatRupiah,
@@ -12,12 +13,6 @@ interface TransactionListProps {
   transactions: Transaction[];
   emptyMessage?: string;
 }
-
-const SOURCE_LABEL: Record<Transaction["source"], string> = {
-  email: "Email",
-  shortcut: "Catat",
-  manual: "Manual",
-};
 
 export function TransactionList({
   transactions,
@@ -55,20 +50,21 @@ export function TransactionList({
               onClick={() => openEdit(tx)}
               className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-100 ease-out hover:bg-surface-container-low active:bg-surface-container"
             >
-              <div className="min-w-0 space-y-0.5">
-                <p className="truncate text-sm font-medium text-on-surface">
-                  {tx.merchant || "Transaksi"}
-                </p>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-on-surface-variant">
-                  <span>{categoryLabel}</span>
-                  <span>·</span>
-                  <span className="font-mono text-[11px] tabular-nums">
-                    {formatRelativeDateWIB(tx.occurred_at)}{" "}
-                    {formatTimeWIB(tx.occurred_at)}
-                  </span>
-                  <span className="rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-medium">
-                    {SOURCE_LABEL[tx.source]}
-                  </span>
+              <div className="flex min-w-0 items-center gap-3">
+                <BankLeadingIcon bankName={tx.bank_name} source={tx.source} />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="truncate text-sm font-medium text-on-surface">
+                    {tx.merchant || "Transaksi"}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-on-surface-variant">
+                    <span>{categoryLabel}</span>
+                    <span>·</span>
+                    <span className="font-mono text-[11px] tabular-nums">
+                      {formatRelativeDateWIB(tx.occurred_at)}{" "}
+                      {formatTimeWIB(tx.occurred_at)}
+                    </span>
+                    <BankSourcePill bankName={tx.bank_name} source={tx.source} />
+                  </div>
                 </div>
               </div>
               <p
