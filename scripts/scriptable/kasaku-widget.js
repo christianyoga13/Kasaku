@@ -54,10 +54,42 @@ function formatWibTime(iso) {
   return `${hh}:${mm}`;
 }
 
+function normalizeBaseUrl(rawUrl) {
+  let clean = String(rawUrl || "").trim();
+  if (!clean) return "";
+  if (!/^https?:\/\//i.test(clean)) {
+    clean = `https://${clean}`;
+  }
+  clean = clean.replace(/\/functions\/v1\/.*$/i, "").replace(/\/+$/, "");
+  return clean;
+}
+
+async function promptCredentials(defaultUrl = "") {
+  const alert = new Alert();
+  alert.title = "Setup Widget Kasaku";
+  alert.message =
+    "Masukkan Supabase Project URL (contoh: https://amcuxaohgcmdqboxicfu.supabase.co) dan Token API (scope: summary).";
+  alert.addTextField("https://xxxx.supabase.co", defaultUrl);
+  alert.addSecureTextField("Token summary (ksk_...)", "");
+  alert.addAction("Simpan ke Keychain");
+  alert.addCancelAction("Batal");
+
+  const idx = await alert.presentAlert();
+  if (idx !== 0) return null;
+
+  const url = normalizeBaseUrl(alert.textFieldValue(0));
+  const token = alert.textFieldValue(1).trim();
+  if (!url || !token) return null;
+
+  Keychain.set(KEY_URL, url);
+  Keychain.set(KEY_TOKEN, token);
+  return { url, token };
+}
+
 async function ensureCredentials() {
   if (Keychain.contains(KEY_URL) && Keychain.contains(KEY_TOKEN)) {
     return {
-      url: Keychain.get(KEY_URL).replace(/\/+$/, ""),
+      url: normalizeBaseUrl(Keychain.get(KEY_URL)),
       token: Keychain.get(KEY_TOKEN).trim(),
     };
   }
@@ -66,25 +98,7 @@ async function ensureCredentials() {
     return null;
   }
 
-  const alert = new Alert();
-  alert.title = "Setup Widget Kasaku";
-  alert.message =
-    "Masukkan Supabase Project URL dan Token API (scope: summary) dari Kasaku -> Pengaturan -> Token API.";
-  alert.addTextField("https://xxxx.supabase.co", "");
-  alert.addSecureTextField("Token summary (ksk_...)", "");
-  alert.addAction("Simpan ke Keychain");
-  alert.addCancelAction("Batal");
-
-  const idx = await alert.presentAlert();
-  if (idx !== 0) return null;
-
-  const url = alert.textFieldValue(0).trim().replace(/\/+$/, "");
-  const token = alert.textFieldValue(1).trim();
-  if (!url || !token) return null;
-
-  Keychain.set(KEY_URL, url);
-  Keychain.set(KEY_TOKEN, token);
-  return { url, token };
+  return await promptCredentials();
 }
 
 async function fetchSummary(creds) {
@@ -95,7 +109,17 @@ async function fetchSummary(creds) {
     Accept: "application/json",
   };
   req.timeoutInterval = 15;
-  return await req.loadJSON();
+  const text = await req.loadString();
+  const status = req.response ? req.response.statusCode : 0;
+  try {
+    const json = JSON.parse(text);
+    if (status >= 400 && !json.error) {
+      return { error: `HTTP ${status}` };
+    }
+    return json;
+  } catch {
+    throw new Error(`HTTP ${status}: respon bukan JSON (${creds.url})`);
+  }
 }
 
 function buildErrorWidget(message) {
@@ -297,10 +321,12 @@ async function main() {
   }
 
   let widget;
+  let errorDetail = null;
   try {
     const data = await fetchSummary(creds);
     if (data.error) {
-      widget = buildErrorWidget(`Auth gagal: ${data.error}`);
+      errorDetail = `Gagal (${data.error})`;
+      widget = buildErrorWidget(errorDetail);
     } else if (config.widgetFamily === "accessoryRectangular") {
       widget = buildLockScreenWidget(data);
     } else if (config.widgetFamily === "small") {
@@ -308,13 +334,28 @@ async function main() {
     } else {
       widget = buildMediumWidget(data);
     }
-  } catch {
-    widget = buildErrorWidget("Gagal memuat ringkasan Kasaku.");
+  } catch (err) {
+    errorDetail = err && err.message ? err.message : "Gagal memuat ringkasan Kasaku.";
+    widget = buildErrorWidget(errorDetail);
   }
 
   if (config.runsInWidget) {
     Script.setWidget(widget);
   } else {
+    if (errorDetail) {
+      const a = new Alert();
+      a.title = "Widget Kasaku Error";
+      a.message = `${errorDetail}\n\nURL saat ini: ${creds.url}`;
+      a.addAction("Ubah URL & Token");
+      a.addCancelAction("Tutup");
+      if ((await a.presentAlert()) === 0) {
+        const updated = await promptCredentials(creds.url);
+        if (updated) {
+          await main();
+          return;
+        }
+      }
+    }
     await widget.presentMedium();
   }
 }
