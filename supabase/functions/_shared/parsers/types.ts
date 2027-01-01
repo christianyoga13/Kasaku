@@ -80,3 +80,14 @@ export function cleanMerchant(raw: string | null | undefined, fallback: string):
     .slice(0, 120);
   return cleaned || fallback;
 }
+
+export function stripHtml(raw: string): string {
+  return raw
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}

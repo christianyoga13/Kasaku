@@ -1,6 +1,8 @@
 import { bcaParser } from "./bca.ts";
 import { genericIndonesianBankParser } from "./generic.ts";
+import { jagoParser } from "./jago.ts";
 import { mandiriParser } from "./mandiri.ts";
+import { wondrBniParser } from "./wondr-bni.ts";
 import type {
   BankEmailParser,
   ParsedTransaction,
@@ -8,6 +10,8 @@ import type {
 } from "./types.ts";
 
 export const PARSER_REGISTRY: BankEmailParser[] = [
+  wondrBniParser,
+  jagoParser,
   bcaParser,
   mandiriParser,
   genericIndonesianBankParser,
@@ -28,5 +32,5 @@ export function parseBankEmail(
   return null;
 }
 
-export { isOtpEmail, parseRupiahInteger } from "./types.ts";
+export { isOtpEmail, parseRupiahInteger, stripHtml } from "./types.ts";
 export type { BankEmailParser, ParsedTransaction, RawEmailPayload } from "./types.ts";
